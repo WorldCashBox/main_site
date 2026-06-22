@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Search, Package, CheckCircle } from 'lucide-react'
 import { useAssistant } from '@/contexts/AssistantContext'
+import GeoDefinition from '@/components/seo/GeoDefinition'
+import { GEO_DEFINITIONS } from '@/lib/seo/geo-definitions'
 
 const tsdBrands = [
   'Zebra',
@@ -45,6 +47,11 @@ export default function TSDPage() {
             <h1 className="text-5xl md:text-6xl font-extrabold mb-6">
               ТЕРМИНАЛЫ СБОРА ДАННЫХ
             </h1>
+            <GeoDefinition
+              term={GEO_DEFINITIONS['catalog/tsd'].term}
+              definition={GEO_DEFINITIONS['catalog/tsd'].definition}
+              className="mb-6"
+            />
             <p className="text-xl text-primary-100 mb-8">
               Современные ТСД для автоматизации складских операций и учета
             </p>

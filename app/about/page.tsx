@@ -19,6 +19,7 @@ import {
   ArrowRight
 } from 'lucide-react'
 import RequestForm from '@/components/RequestForm'
+import EntityProfile from '@/components/seo/EntityProfile'
 
 const statistics = [
   {
@@ -173,17 +174,7 @@ export default function AboutPage() {
               <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
                 Кто мы такие
               </h2>
-              <div className="space-y-4 text-gray-700 text-lg leading-relaxed">
-                <p>
-                  <strong className="text-primary-600">WorldCashbox</strong> — ведущий поставщик решений для автоматизации бизнес-процессов в регионе. Мы работаем с компаниями различных масштабов: от небольших стартапов до крупных сетей.
-                </p>
-                <p>
-                  Наша команда имеет многолетний опыт работы в сфере автоматизации и готова предложить индивидуальные решения для каждого клиента. Мы помогаем бизнесу оптимизировать процессы, повышать эффективность и увеличивать прибыль.
-                </p>
-                <p>
-                  Мы гордимся тем, что наши клиенты доверяют нам самое важное — автоматизацию своих бизнес-процессов. Наша миссия — сделать работу вашего бизнеса максимально эффективной и современной.
-                </p>
-              </div>
+              <EntityProfile />
             </motion.div>
           </div>
         </section>

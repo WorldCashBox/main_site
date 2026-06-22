@@ -98,7 +98,11 @@ export const rootMetadata: Metadata = {
     images: [absoluteUrl(DEFAULT_OG_IMAGE)],
   },
   icons: {
-    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
-    apple: [{ url: '/apple-icon.svg', type: 'image/svg+xml' }],
+    icon: [
+      { url: '/icon.png', type: 'image/png' },
+      { url: '/favicon.png', type: 'image/png', sizes: '32x32' },
+    ],
+    apple: [{ url: '/icon.png', type: 'image/png' }],
+    shortcut: ['/favicon.png'],
   },
 }

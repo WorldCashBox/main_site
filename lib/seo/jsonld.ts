@@ -1,5 +1,6 @@
 import { Product, categories } from '@/data/products'
-import { absoluteUrl, COMPANY, SITE_NAME, SITE_URL } from '@/lib/site'
+import { absoluteUrl, COMPANY, SAME_AS_LINKS, SITE_NAME, SITE_URL } from '@/lib/site'
+import type { Article } from '@/lib/articles'
 
 export interface FaqItem {
   question: string
@@ -17,7 +18,9 @@ export function buildOrganizationJsonLd() {
         url: SITE_URL,
         email: COMPANY.email,
         telephone: COMPANY.phoneTel,
-        logo: absoluteUrl('/icon.svg'),
+        logo: absoluteUrl('/icon.png'),
+        sameAs: SAME_AS_LINKS.map((link) => link.url),
+        foundingDate: String(COMPANY.foundedYear),
       },
       {
         '@type': 'LocalBusiness',
@@ -26,7 +29,7 @@ export function buildOrganizationJsonLd() {
         url: SITE_URL,
         telephone: COMPANY.phoneTel,
         email: COMPANY.email,
-        image: absoluteUrl('/icon.svg'),
+        image: absoluteUrl('/icon.png'),
         priceRange: '₽₽',
         address: {
           '@type': 'PostalAddress',
@@ -133,5 +136,32 @@ export function buildBreadcrumbJsonLd(
       name: item.name,
       item: absoluteUrl(item.path),
     })),
+  }
+}
+
+export function buildArticleJsonLd(article: Article) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    datePublished: article.publishedAt,
+    dateModified: article.updatedAt,
+    author: {
+      '@type': 'Organization',
+      name: COMPANY.name,
+      url: SITE_URL,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: COMPANY.name,
+      url: SITE_URL,
+      logo: {
+        '@type': 'ImageObject',
+        url: absoluteUrl('/icon.png'),
+      },
+    },
+    mainEntityOfPage: absoluteUrl(`/blog/${article.slug}`),
+    keywords: article.keywords.join(', '),
   }
 }

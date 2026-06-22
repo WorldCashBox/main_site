@@ -10,17 +10,23 @@ import RequestForm from './RequestForm'
 
 interface ProductsCatalogProps {
   showAll?: boolean
+  initialProducts?: Product[]
 }
 
-export default function ProductsCatalog({ showAll = false }: ProductsCatalogProps = {}) {
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
+export default function ProductsCatalog({
+  showAll = false,
+  initialProducts,
+}: ProductsCatalogProps = {}) {
+  const [products, setProducts] = useState<Product[]>(initialProducts ?? [])
+  const [loading, setLoading] = useState(initialProducts === undefined)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [showForm, setShowForm] = useState(false)
 
   useEffect(() => {
+    if (initialProducts !== undefined) return
+
     const loadProductsData = async () => {
       try {
         const { loadProducts } = await import('@/lib/products')
@@ -34,7 +40,7 @@ export default function ProductsCatalog({ showAll = false }: ProductsCatalogProp
       }
     }
     loadProductsData()
-  }, [])
+  }, [initialProducts])
 
   const filteredProducts = products.filter((product) => {
     const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory

@@ -13,6 +13,8 @@ import {
   Zap,
   BarChart3
 } from 'lucide-react'
+import GeoDefinition from '@/components/seo/GeoDefinition'
+import { GEO_DEFINITIONS } from '@/lib/seo/geo-definitions'
 import { useAssistant } from '@/contexts/AssistantContext'
 
 const datamobileProducts = [
@@ -220,6 +222,11 @@ export default function DataMobilePage() {
             <h1 className="text-5xl md:text-6xl font-extrabold mb-6">
               DataMobile
             </h1>
+            <GeoDefinition
+              term={GEO_DEFINITIONS.datamobile.term}
+              definition={GEO_DEFINITIONS.datamobile.definition}
+              className="mb-6"
+            />
             <p className="text-xl text-primary-100 mb-8">
               Программное обеспечение для автоматизации бизнес-процессов в торговых залах и на складах в оптовом и розничном сегментах. DataMobile входит в Единый реестр российского ПО.
             </p>

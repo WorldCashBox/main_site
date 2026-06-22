@@ -3,6 +3,8 @@
 import { motion } from 'framer-motion'
 import { ShoppingBag, BarChart3, Package, Shield, CheckCircle, Store, Sparkles } from 'lucide-react'
 import RequestForm from '@/components/RequestForm'
+import GeoDefinition from '@/components/seo/GeoDefinition'
+import { GEO_DEFINITIONS } from '@/lib/seo/geo-definitions'
 import { useState } from 'react'
 import { useAssistant } from '@/contexts/AssistantContext'
 
@@ -97,6 +99,11 @@ export default function RetailPage() {
                 розничной торговли
               </span>
             </h1>
+            <GeoDefinition
+              term={GEO_DEFINITIONS['business/retail'].term}
+              definition={GEO_DEFINITIONS['business/retail'].definition}
+              className="mb-6"
+            />
             <p className="text-xl md:text-2xl text-white/90 mb-8">
               Комплексные решения для магазинов и аптек
             </p>

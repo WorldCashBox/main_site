@@ -4,6 +4,9 @@ import { Phone, Mail, MapPin } from 'lucide-react'
 import RequestForm from '@/components/RequestForm'
 import { useState } from 'react'
 import { useAssistant } from '@/contexts/AssistantContext'
+import GeoDefinition from '@/components/seo/GeoDefinition'
+import YandexMap from '@/components/seo/YandexMap'
+import { GEO_DEFINITIONS } from '@/lib/seo/geo-definitions'
 
 export default function ContactsPage() {
   const [showForm, setShowForm] = useState(false)
@@ -13,7 +16,13 @@ export default function ContactsPage() {
     <div className="min-h-screen pt-20 pb-20">
       <div className="container mx-auto px-4">
         <div className="max-w-6xl mx-auto">
-          <h1 className="text-4xl font-bold text-gray-900 mb-12 text-center">Контакты</h1>
+          <h1 className="text-4xl font-bold text-gray-900 mb-4 text-center">Контакты</h1>
+          <GeoDefinition
+            term={GEO_DEFINITIONS.contacts.term}
+            definition={GEO_DEFINITIONS.contacts.definition}
+            variant="inline"
+            className="mb-12"
+          />
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
             <div>
@@ -52,6 +61,7 @@ export default function ContactsPage() {
                     <p className="text-gray-600">
                       г. Владивосток, ул. Толстого 32а, офис 308
                     </p>
+                    <YandexMap />
                   </div>
                 </div>
               </div>

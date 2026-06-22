@@ -17,8 +17,20 @@ export const COMPANY = {
   addressRegion: 'Приморский край',
   postalCode: '690068',
   addressCountry: 'RU',
-  geo: { latitude: 43.115542, longitude: 131.885494 },
+  geo: { latitude: 43.120875, longitude: 131.912479 },
+  foundedYear: 2014,
 } as const
+
+export const SAME_AS_LINKS = [
+  {
+    label: 'WorldCashbox на Яндекс.Картах',
+    url: 'https://yandex.ru/profile/-/CTEnm4~Y',
+  },
+  {
+    label: 'WorldCashbox в 2GIS',
+    url: 'https://2gis.ru/vladivostok/firm/70000001030029102',
+  },
+] as const
 
 export function absoluteUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`
