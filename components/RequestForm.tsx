@@ -7,6 +7,7 @@ import { Product } from '@/data/products'
 import { submitToSBIS } from '@/lib/sbis'
 import { formatPhoneNumber, getPhoneDigits } from '@/lib/phoneMask'
 import { findCompanyByINN, validateINN, extractINN } from '@/lib/companySearch'
+import { METRIKA_GOALS, reachMetrikaGoal } from '@/lib/yandex-metrika'
 
 interface AssistantData {
   name?: string
@@ -161,6 +162,10 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
       }
       
       setIsSuccess(true)
+      reachMetrikaGoal(METRIKA_GOALS.LEAD_FORM, {
+        product: formData.product || undefined,
+        businessType: formData.businessType || undefined,
+      })
       setTimeout(() => {
         onClose()
         setIsSuccess(false)

@@ -14,7 +14,7 @@ export default function Hero() {
         <div className="flex-1 relative">
           <img 
             src="/images/hero/WhatsApp Image 2025-11-24 at 15.39.06 (1).jpeg"
-            alt=""
+            alt="Кассовое оборудование и POS-системы WorldCashbox"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-black/40"></div>
@@ -22,7 +22,7 @@ export default function Hero() {
         <div className="flex-1 relative">
           <img 
             src="/images/hero/WhatsApp Image 2025-11-24 at 15.39.08 (2).jpeg"
-            alt=""
+            alt="Автоматизация бизнеса — WorldCashbox Владивосток"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-black/40"></div>

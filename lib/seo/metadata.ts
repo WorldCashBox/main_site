@@ -1,0 +1,104 @@
+import type { Metadata } from 'next'
+import { Product } from '@/data/products'
+import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME, truncate } from '@/lib/site'
+
+const DEFAULT_OG_IMAGE = '/images/hero/WhatsApp Image 2025-11-24 at 15.39.06 (1).jpeg'
+
+export function buildPageMetadata(options: {
+  title: string
+  description: string
+  path: string
+  ogImage?: string
+  noIndex?: boolean
+}): Metadata {
+  const { title, description, path, ogImage = DEFAULT_OG_IMAGE, noIndex = false } = options
+  const url = absoluteUrl(path)
+  const imageUrl = ogImage.startsWith('http') ? ogImage : absoluteUrl(ogImage)
+
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    robots: noIndex ? { index: false, follow: false } : { index: true, follow: true },
+    openGraph: {
+      type: 'website',
+      locale: 'ru_RU',
+      url,
+      siteName: SITE_NAME,
+      title,
+      description,
+      images: [{ url: imageUrl, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [imageUrl],
+    },
+  }
+}
+
+export function buildProductMetadata(product: Product): Metadata {
+  const title = truncate(product.name, 60)
+  const description = truncate(
+    product.description.replace(/\s+/g, ' ').trim() ||
+      `${product.name} — купить в WorldCashbox с доставкой и настройкой под ключ.`,
+    160
+  )
+  const image = product.image || product.images?.[0] || DEFAULT_OG_IMAGE
+  const imageUrl = image.startsWith('http') ? image : absoluteUrl(image)
+
+  return {
+    title,
+    description,
+    alternates: { canonical: absoluteUrl(`/products/${product.id}`) },
+    openGraph: {
+      type: 'website',
+      locale: 'ru_RU',
+      url: absoluteUrl(`/products/${product.id}`),
+      siteName: SITE_NAME,
+      title,
+      description,
+      images: [{ url: imageUrl, alt: product.name }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [imageUrl],
+    },
+  }
+}
+
+export const rootMetadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://worldcashbox.ru'),
+  title: {
+    default: 'Кассовое оборудование и POS-системы | WorldCashbox',
+    template: '%s | WorldCashbox',
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: process.env.NEXT_PUBLIC_SITE_URL || 'https://worldcashbox.ru' }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: { email: false, address: false, telephone: false },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: 'website',
+    locale: 'ru_RU',
+    siteName: SITE_NAME,
+    title: 'Кассовое оборудование и POS-системы | WorldCashbox',
+    description: SITE_DESCRIPTION,
+    images: [{ url: absoluteUrl(DEFAULT_OG_IMAGE), alt: SITE_NAME }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Кассовое оборудование и POS-системы | WorldCashbox',
+    description: SITE_DESCRIPTION,
+    images: [absoluteUrl(DEFAULT_OG_IMAGE)],
+  },
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/apple-icon.svg', type: 'image/svg+xml' }],
+  },
+}

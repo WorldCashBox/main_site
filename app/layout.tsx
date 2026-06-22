@@ -8,12 +8,19 @@ import { CartProvider } from '@/contexts/CartContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import AssistantWrapper from '@/components/AssistantWrapper'
 import Cart from '@/components/Cart'
+import YandexMetrika from '@/components/analytics/YandexMetrika'
+import JsonLd from '@/components/seo/JsonLd'
+import { buildOrganizationJsonLd } from '@/lib/seo/jsonld'
+import { rootMetadata } from '@/lib/seo/metadata'
+import { absoluteUrl } from '@/lib/site'
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'] })
 
 export const metadata: Metadata = {
-  title: 'WorldCashbox - Автоматизация бизнес-процессов',
-  description: 'Современные решения для автоматизации бизнеса. POS-терминалы, кассовое оборудование, программное обеспечение.',
+  ...rootMetadata,
+  alternates: {
+    canonical: absoluteUrl('/'),
+  },
 }
 
 export default function RootLayout({
@@ -24,6 +31,8 @@ export default function RootLayout({
   return (
     <html lang="ru">
       <body className={inter.className}>
+        <YandexMetrika />
+        <JsonLd data={buildOrganizationJsonLd()} />
         <AssistantProvider>
           <ToastProvider>
             <CartProvider>
@@ -39,4 +48,3 @@ export default function RootLayout({
     </html>
   )
 }
-

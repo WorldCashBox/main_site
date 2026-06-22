@@ -8,6 +8,12 @@ const images = [
   '/images/hero/WhatsApp Image 2025-11-24 at 15.39.08 (3).jpeg',
 ]
 
+const galleryAltTexts = [
+  'POS-терминал и кассовое оборудование WorldCashbox',
+  'Настройка кассового оборудования под ключ',
+  'Решения для автоматизации розницы и общепита',
+]
+
 export default function HeroGallery() {
   return (
     <section className="py-16 bg-gradient-to-br from-gray-50 to-white">
@@ -25,7 +31,7 @@ export default function HeroGallery() {
             >
               <img
                 src={src}
-                alt={`Галерея ${index + 1}`}
+                alt={galleryAltTexts[index] || `WorldCashbox — фото ${index + 1}`}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>

@@ -53,3 +53,9 @@ scripts/photo
 
 # generated data files
 data/products.json
+data/products.json.server-backup
+data/products.json.backup.*
+
+# config backups
+ecosystem.config.js.backup
+*.backup.*
