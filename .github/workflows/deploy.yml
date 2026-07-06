@@ -23,4 +23,29 @@ jobs:
           script_stop: true
           command_timeout: 15m
           script: |
-            bash /var/www/worldcashbox/scripts/deploy-production.sh
+            set -euo pipefail
+            PROJECT_DIR="/var/www/worldcashbox"
+            cd "$PROJECT_DIR"
+            if [[ -x "$PROJECT_DIR/scripts/deploy-production.sh" ]]; then
+              bash "$PROJECT_DIR/scripts/deploy-production.sh"
+            else
+              echo "deploy-production.sh missing, running inline deploy"
+              TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
+              BACKUP_DIR="$PROJECT_DIR/backups/ci-deploy-$TIMESTAMP"
+              mkdir -p "$BACKUP_DIR"
+              cp "$PROJECT_DIR/data/products.json" "$BACKUP_DIR/products.json"
+              cp "$PROJECT_DIR/data/promotions.json" "$BACKUP_DIR/promotions.json"
+              PRODUCTS_SIZE_BEFORE="$(wc -c < "$PROJECT_DIR/data/products.json")"
+              git fetch origin main
+              git reset --hard origin/main
+              cp "$BACKUP_DIR/products.json" "$PROJECT_DIR/data/products.json"
+              PRODUCTS_SIZE_AFTER="$(wc -c < "$PROJECT_DIR/data/products.json")"
+              if [[ "$PRODUCTS_SIZE_BEFORE" != "$PRODUCTS_SIZE_AFTER" ]]; then
+                cp "$BACKUP_DIR/products.json" "$PROJECT_DIR/data/products.json"
+                exit 1
+              fi
+              npm ci || npm install
+              npm run build
+              pm2 restart worldcashbox --update-env
+              pm2 save
+            fi
