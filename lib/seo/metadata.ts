@@ -105,4 +105,7 @@ export const rootMetadata: Metadata = {
     apple: [{ url: '/icon.png', type: 'image/png' }],
     shortcut: ['/favicon.png'],
   },
+  verification: {
+    yandex: '9e66e0c059d268bf',
+  },
 }

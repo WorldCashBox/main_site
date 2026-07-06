@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Menu, X, ShoppingCart, Phone } from 'lucide-react'
+import { Menu, X, ShoppingCart, Phone, MessageCircle } from 'lucide-react'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { useCart } from '@/contexts/CartContext'
 
@@ -46,11 +46,11 @@ export default function Header() {
   }
 
   return (
-    <header className="bg-white shadow-md sticky top-0" style={{ zIndex: 1000, position: 'sticky' }}>
+    <header className="bg-white shadow-md sticky top-0 overflow-x-clip" style={{ zIndex: 1000, position: 'sticky' }}>
       <div className="container mx-auto px-4 relative" style={{ zIndex: 1001 }}>
-        <div className="flex items-center justify-between h-20 relative" style={{ zIndex: 1002 }}>
-          <Link href="/" className="flex items-center space-x-2">
-            <div className="text-2xl font-bold text-primary-600">
+        <div className="flex items-center justify-between gap-2 h-16 md:h-20 min-w-0">
+          <Link href="/" className="flex items-center min-w-0 shrink">
+            <div className="text-lg sm:text-xl md:text-2xl font-bold text-primary-600 truncate">
               World<span className="text-primary-800">Cashbox</span>
             </div>
           </Link>
@@ -211,32 +211,37 @@ export default function Header() {
             </Link>
           </nav>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-4 shrink-0">
             <a href="tel:+74232799759" className="hidden md:flex items-center space-x-2 text-primary-600 hover:text-primary-700">
               <Phone className="w-5 h-5" />
               <span className="font-semibold">+7 (423) 2-799-759</span>
             </a>
             <button
               onClick={toggleCart}
-              className="relative bg-white border-2 border-primary-600 text-primary-600 px-4 py-2 rounded-lg hover:bg-primary-50 transition font-semibold flex items-center space-x-2"
+              aria-label={totalItems > 0 ? `Корзина, ${totalItems} товаров` : 'Корзина'}
+              className="relative bg-white border-2 border-primary-600 text-primary-600 px-2.5 py-2 md:px-4 rounded-lg hover:bg-primary-50 active:scale-[0.96] transition font-semibold flex items-center justify-center"
             >
               <ShoppingCart className="w-5 h-5" />
               {totalItems > 0 && (
-                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center tabular-nums">
                   {totalItems}
                 </span>
               )}
-              <span className="hidden md:inline">Корзина</span>
+              <span className="hidden md:inline md:ml-2">Корзина</span>
             </button>
             <button
               onClick={() => openAssistant(true)}
-              className="bg-primary-600 text-white px-6 py-2 rounded-lg hover:bg-primary-700 transition font-semibold"
+              aria-label="Связаться с нами"
+              className="bg-primary-600 text-white p-2.5 md:px-6 md:py-2 rounded-lg hover:bg-primary-700 active:scale-[0.96] transition font-semibold flex items-center justify-center"
             >
-              Связаться
+              <MessageCircle className="w-5 h-5 md:hidden" />
+              <span className="hidden md:inline">Связаться</span>
             </button>
             <button
-              className="md:hidden text-gray-700"
+              className="md:hidden shrink-0 p-2.5 -mr-1 text-gray-700 hover:text-primary-600 hover:bg-gray-100 rounded-lg active:scale-[0.96] transition"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
+              aria-expanded={isMenuOpen}
             >
               {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
