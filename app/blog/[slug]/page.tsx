@@ -9,7 +9,8 @@ import ArticleContent from '@/components/seo/ArticleContent'
 import FaqSection from '@/components/seo/FaqSection'
 import JsonLd from '@/components/seo/JsonLd'
 import { getArticleBySlugServer, getArticlesServer } from '@/lib/articles-server'
-import { estimateReadMinutes, formatArticleDate, getRelatedArticles } from '@/lib/blog-utils'
+import { estimateReadMinutes, formatArticleDate, getRelatedArticles, getTocItems } from '@/lib/blog-utils'
+import ArticleToc from '@/components/blog/ArticleToc'
 import { buildArticleJsonLd, buildFaqJsonLd } from '@/lib/seo/jsonld'
 import { buildArticleMetadata } from '@/lib/seo/metadata'
 
@@ -39,6 +40,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
 
   const related = getRelatedArticles(allArticles, article, 3)
   const readMinutes = estimateReadMinutes(article.sections)
+  const tocItems = getTocItems(article.sections)
 
   return (
     <>
@@ -80,6 +82,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
               )}
             </header>
 
+            <ArticleToc items={tocItems} />
             <ArticleContent sections={article.sections} />
 
             {article.faq && article.faq.length > 0 && (

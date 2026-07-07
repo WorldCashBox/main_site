@@ -39,7 +39,7 @@ export default function BlogArticleCard({ article }: BlogArticleCardProps) {
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-4 pointer-events-none">
             {tags.map((tag) => (
-              <ArticleTag key={tag} label={tag} />
+              <ArticleTag key={tag} label={tag} href={null} />
             ))}
           </div>
         )}
