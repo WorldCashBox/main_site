@@ -46,6 +46,6 @@ jobs:
               fi
               npm ci || npm install
               npm run build
-              pm2 restart worldcashbox --update-env
+              pm2 reload ecosystem.config.js --update-env
               pm2 save
             fi

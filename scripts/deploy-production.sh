@@ -36,7 +36,7 @@ npm ci || npm install
 npm run build
 
 echo "=== Restart PM2 ==="
-pm2 restart worldcashbox --update-env
+pm2 reload ecosystem.config.js --update-env
 pm2 save
 
 echo "=== Deploy complete ==="
