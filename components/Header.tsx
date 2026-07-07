@@ -203,6 +203,9 @@ export default function Header() {
             <Link href="/spisokuslug" className="text-gray-700 hover:text-primary-600 transition">
               Услуги
             </Link>
+            <Link href="/blog" className="text-gray-700 hover:text-primary-600 transition">
+              Материалы
+            </Link>
             <Link href="/contacts" className="text-gray-700 hover:text-primary-600 transition">
               Контакты
             </Link>
@@ -268,6 +271,7 @@ export default function Header() {
               <Link href="/avtomatizatsciaobshepita" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Автоматизация общепита</Link>
             </div>
             <Link href="/spisokuslug" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Услуги</Link>
+            <Link href="/blog" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Материалы</Link>
             <Link href="/contacts" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Контакты</Link>
             <Link href="/promotions" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Акции</Link>
           </nav>

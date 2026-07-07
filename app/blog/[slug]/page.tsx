@@ -1,12 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Clock } from 'lucide-react'
 import { notFound } from 'next/navigation'
+import BlogArticleCard from '@/components/blog/BlogArticleCard'
 import ArticleContent from '@/components/seo/ArticleContent'
 import FaqSection from '@/components/seo/FaqSection'
 import JsonLd from '@/components/seo/JsonLd'
-import { getArticleBySlugServer } from '@/lib/articles-server'
+import { getArticleBySlugServer, getArticlesServer } from '@/lib/articles-server'
+import { estimateReadMinutes, formatArticleDate, getRelatedArticles } from '@/lib/blog-utils'
 import { buildArticleJsonLd, buildFaqJsonLd } from '@/lib/seo/jsonld'
 import { buildPageMetadata } from '@/lib/seo/metadata'
+
+export const dynamic = 'force-dynamic'
 
 type BlogArticlePageProps = {
   params: { slug: string }
@@ -25,11 +30,17 @@ export async function generateMetadata({ params }: BlogArticlePageProps): Promis
 }
 
 export default async function BlogArticlePage({ params }: BlogArticlePageProps) {
-  const article = await getArticleBySlugServer(params.slug)
+  const [article, allArticles] = await Promise.all([
+    getArticleBySlugServer(params.slug),
+    getArticlesServer(),
+  ])
 
   if (!article) {
     notFound()
   }
+
+  const related = getRelatedArticles(allArticles, article.slug, 3)
+  const readMinutes = estimateReadMinutes(article.sections)
 
   return (
     <>
@@ -51,23 +62,46 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
           </nav>
 
           <header className="mb-10">
-            <time dateTime={article.publishedAt} className="text-sm text-gray-500">
-              {new Date(article.publishedAt).toLocaleDateString('ru-RU', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </time>
+            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
+              <time dateTime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
+              <span className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" aria-hidden />
+                {readMinutes} мин чтения
+              </span>
+            </div>
             <h1 className="text-3xl md:text-5xl font-bold text-gray-900 mt-2 mb-4">
               {article.title}
             </h1>
             <p className="text-xl text-gray-600">{article.description}</p>
+            {article.keywords.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-5">
+                {article.keywords.map((keyword) => (
+                  <span
+                    key={keyword}
+                    className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary-50 text-primary-700 border border-primary-100"
+                  >
+                    {keyword}
+                  </span>
+                ))}
+              </div>
+            )}
           </header>
 
           <ArticleContent sections={article.sections} />
 
           {article.faq && article.faq.length > 0 && (
             <FaqSection items={article.faq} className="mt-8 !bg-transparent !border-0 !py-8" />
+          )}
+
+          {related.length > 0 && (
+            <section className="mt-14 pt-10 border-t border-gray-200">
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">Читайте также</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {related.map((item) => (
+                  <BlogArticleCard key={item.slug} article={item} variant="grid" />
+                ))}
+              </div>
+            </section>
           )}
 
           <div className="mt-12 p-6 bg-primary-50 rounded-2xl border border-primary-100">

@@ -6,10 +6,13 @@ import BusinessTypes from '@/components/BusinessTypes'
 import Advantages from '@/components/Advantages'
 import Partners from '@/components/Partners'
 import News from '@/components/News'
+import BlogPreview from '@/components/blog/BlogPreview'
 import FaqSection from '@/components/seo/FaqSection'
 import PageSeoExtras from '@/components/seo/PageSeoExtras'
-import { HOME_FAQ } from '@/lib/seo/pages'
+import { getPageSeo, HOME_FAQ } from '@/lib/seo/pages'
 import { getProductsServer } from '@/lib/products-server'
+
+export const metadata = getPageSeo('home')!.metadata
 
 export default async function Home() {
   const products = await getProductsServer()
@@ -25,6 +28,7 @@ export default async function Home() {
         <Services />
         <Partners />
         <News />
+        <BlogPreview />
         <FaqSection items={HOME_FAQ} />
       </div>
     </>
