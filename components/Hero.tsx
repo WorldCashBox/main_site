@@ -81,17 +81,15 @@ export default function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="text-5xl md:text-7xl lg:text-8xl font-extrabold mb-6 leading-tight"
+            className="text-4xl md:text-6xl lg:text-7xl font-extrabold mb-6 leading-tight"
           >
             <span className="bg-gradient-to-r from-white via-primary-200 to-primary-300 bg-clip-text text-transparent">
-              Автоматизация
+              Кассовое оборудование
             </span>
             <br />
             <span className="bg-gradient-to-r from-primary-200 via-primary-300 to-white bg-clip-text text-transparent">
-              бизнес-процессов
+              и POS-системы
             </span>
-            <br />
-
           </motion.h1>
 
           <motion.p
@@ -100,7 +98,7 @@ export default function Hero() {
             transition={{ delay: 0.4 }}
             className="text-xl md:text-2xl lg:text-3xl text-white/80 mb-12 max-w-3xl mx-auto leading-relaxed"
           >
-            Современные решения для оптимизации и роста вашего бизнеса
+            Продажа и настройка во Владивостоке — от подбора до интеграции под ключ
             <span className="block mt-2 text-lg md:text-xl text-white/60">
               Индивидуальный подход • Полная интеграция • Техническая поддержка
             </span>
