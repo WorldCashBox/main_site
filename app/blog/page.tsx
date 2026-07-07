@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BookOpen, Search } from 'lucide-react'
 import BlogArticleCard from '@/components/blog/BlogArticleCard'
+import { FOCUS_RING } from '@/components/blog/BlogBreadcrumbs'
 import { getArticlesServer } from '@/lib/articles-server'
 
 export const dynamic = 'force-dynamic'
@@ -37,7 +38,7 @@ export default async function BlogPage() {
             </p>
             <Link
               href="/contacts"
-              className="inline-block bg-primary-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-primary-700 transition"
+              className={`inline-block bg-primary-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-primary-700 transition ${FOCUS_RING}`}
             >
               Получить консультацию
             </Link>
@@ -50,7 +51,7 @@ export default async function BlogPage() {
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {articles.map((article) => (
-                <BlogArticleCard key={article.slug} article={article} variant="grid" />
+                <BlogArticleCard key={article.slug} article={article} />
               ))}
             </div>
           </div>

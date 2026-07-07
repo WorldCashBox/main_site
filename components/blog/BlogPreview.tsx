@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { ArrowRight, BookOpen } from 'lucide-react'
-import { getArticlesServer } from '@/lib/articles-server'
 import BlogArticleCard from '@/components/blog/BlogArticleCard'
+import { FOCUS_RING } from '@/components/blog/BlogBreadcrumbs'
+import { getArticlesServer } from '@/lib/articles-server'
 
 export default async function BlogPreview() {
   const articles = (await getArticlesServer()).slice(0, 3)
@@ -29,7 +30,7 @@ export default async function BlogPreview() {
           </div>
           <Link
             href="/blog"
-            className="inline-flex items-center gap-2 bg-primary-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-primary-700 transition shrink-0"
+            className={`inline-flex items-center gap-2 bg-primary-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-primary-700 transition shrink-0 ${FOCUS_RING}`}
           >
             Все материалы
             <ArrowRight className="w-4 h-4" />
@@ -38,7 +39,7 @@ export default async function BlogPreview() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {articles.map((article) => (
-            <BlogArticleCard key={article.slug} article={article} variant="grid" />
+            <BlogArticleCard key={article.slug} article={article} />
           ))}
         </div>
       </div>

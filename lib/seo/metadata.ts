@@ -38,6 +38,41 @@ export function buildPageMetadata(options: {
   }
 }
 
+export function buildArticleMetadata(article: {
+  title: string
+  description: string
+  slug: string
+  publishedAt: string
+  updatedAt: string
+}): Metadata {
+  const path = `/blog/${article.slug}`
+  const url = absoluteUrl(path)
+  const imageUrl = absoluteUrl(DEFAULT_OG_IMAGE)
+
+  return {
+    title: article.title,
+    description: article.description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: 'article',
+      locale: 'ru_RU',
+      url,
+      siteName: SITE_NAME,
+      title: article.title,
+      description: article.description,
+      publishedTime: article.publishedAt,
+      modifiedTime: article.updatedAt,
+      images: [{ url: imageUrl, alt: article.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: article.title,
+      description: article.description,
+      images: [imageUrl],
+    },
+  }
+}
+
 export function buildProductMetadata(product: Product): Metadata {
   const title = truncate(product.name, 60)
   const description = truncate(
