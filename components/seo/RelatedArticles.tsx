@@ -15,7 +15,7 @@ export default async function RelatedArticles({ slugs }: RelatedArticlesProps) {
   return (
     <section className="container mx-auto px-4 py-12">
       <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg border border-gray-100 p-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Полезные материалы</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">Блог</h2>
         <ul className="space-y-4">
           {articles.map((article) => (
             <li key={article.slug}>

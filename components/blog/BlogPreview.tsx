@@ -16,13 +16,13 @@ export default async function BlogPreview() {
           <div>
             <div className="inline-flex items-center gap-2 text-primary-700 font-semibold text-sm mb-3">
               <BookOpen className="w-4 h-4" aria-hidden />
-              Экспертные материалы
+              Экспертный блог
             </div>
             <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900">
-              Полезные{' '}
               <span className="bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent">
-                материалы
-              </span>
+                Блог
+              </span>{' '}
+              WorldCashbox
             </h2>
             <p className="text-gray-600 mt-3 max-w-xl">
               Статьи о кассах, маркировке, ОФД и автоматизации — от специалистов WorldCashbox
@@ -32,7 +32,7 @@ export default async function BlogPreview() {
             href="/blog"
             className={`inline-flex items-center gap-2 bg-primary-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-primary-700 transition shrink-0 ${FOCUS_RING}`}
           >
-            Все материалы
+            Все статьи
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

@@ -18,7 +18,7 @@ export default async function BlogPage() {
             Блог WorldCashbox
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-4">
-            Полезные материалы
+            Блог
           </h1>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
             Статьи о кассовом оборудовании, маркировке, ОФД и автоматизации бизнеса — для
@@ -33,7 +33,7 @@ export default async function BlogPage() {
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">Скоро появятся статьи</h2>
             <p className="text-gray-600 mb-6">
-              Мы готовим материалы о кассах, маркировке и автоматизации. А пока — свяжитесь с нами
+              Мы готовим статьи о кассах, маркировке и автоматизации. А пока — свяжитесь с нами
               для консультации.
             </p>
             <Link

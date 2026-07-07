@@ -10,7 +10,7 @@ export default function BlogArticleNotFound() {
           href="/blog"
           className={`text-primary-600 hover:underline font-semibold ${FOCUS_RING}`}
         >
-          ← Вернуться к материалам
+          ← Вернуться в блог
         </Link>
       </div>
     </div>

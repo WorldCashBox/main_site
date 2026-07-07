@@ -173,13 +173,13 @@ export const PAGE_SEO: Record<string, PageSeoConfig> = {
     }),
   },
   blog: page(
-    'Полезные материалы',
+    'Блог',
     'Статьи о кассовом оборудовании, онлайн-кассах, маркировке, ОФД и автоматизации бизнеса от экспертов WorldCashbox.',
     '/blog',
     {
       breadcrumbs: [
         { name: 'Главная', path: '/' },
-        { name: 'Полезные материалы', path: '/blog' },
+        { name: 'Блог', path: '/blog' },
       ],
     }
   ),

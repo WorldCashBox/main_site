@@ -50,7 +50,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
           <BlogBreadcrumbs
             items={[
               { label: 'Главная', href: '/' },
-              { label: 'Полезные материалы', href: '/blog' },
+              { label: 'Блог', href: '/blog' },
               { label: article.title },
             ]}
           />
