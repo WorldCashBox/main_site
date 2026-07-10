@@ -141,6 +141,7 @@ export const rootMetadata: Metadata = {
     shortcut: ['/favicon.png'],
   },
   verification: {
+    google: 'KbUZ9IFmepzouQh6tDMFUzUGZaSRKkBRflDH5HqUMQY',
     yandex: '9e66e0c059d268bf',
   },
 }
