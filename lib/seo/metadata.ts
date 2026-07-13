@@ -134,6 +134,7 @@ export const rootMetadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: '/favicon.ico', sizes: 'any' },
       { url: '/icon.png', type: 'image/png' },
       { url: '/favicon.png', type: 'image/png', sizes: '32x32' },
     ],
