@@ -205,7 +205,7 @@ export default function Header() {
               Услуги
             </Link>
             <a
-              href={ECOSYSTEM_SITES.digital.url}
+              href={ECOSYSTEM_SITES.digital.urlHeader}
               className="text-gray-700 hover:text-primary-600 transition"
               rel="noopener noreferrer"
             >
@@ -280,7 +280,7 @@ export default function Header() {
             </div>
             <Link href="/spisokuslug" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Услуги</Link>
             <a
-              href={ECOSYSTEM_SITES.digital.url}
+              href={ECOSYSTEM_SITES.digital.urlHeader}
               className="block py-2 text-gray-700 hover:text-primary-600"
               rel="noopener noreferrer"
               onClick={() => setIsMenuOpen(false)}
@@ -288,7 +288,7 @@ export default function Header() {
               {ECOSYSTEM_SITES.digital.label}
             </a>
             <a
-              href={ECOSYSTEM_SITES.evobox.url}
+              href={ECOSYSTEM_SITES.evobox.urlHeader}
               className="block py-2 text-gray-700 hover:text-primary-600"
               rel="noopener noreferrer"
               onClick={() => setIsMenuOpen(false)}

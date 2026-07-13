@@ -42,7 +42,7 @@ export default function Footer() {
             <ul className="space-y-2 text-gray-400">
               <li>
                 <a
-                  href={ECOSYSTEM_SITES.digital.url}
+                  href={ECOSYSTEM_SITES.digital.urlFooter}
                   className="hover:text-white transition"
                   rel="noopener noreferrer"
                 >
@@ -51,7 +51,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href={ECOSYSTEM_SITES.evobox.url}
+                  href={ECOSYSTEM_SITES.evobox.urlFooter}
                   className="hover:text-white transition"
                   rel="noopener noreferrer"
                 >
