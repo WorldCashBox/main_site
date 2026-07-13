@@ -214,7 +214,7 @@ export default function SoftwarePage() {
         <div className="grid md:grid-cols-2 gap-6">
           {[
             { name: 'iiko', description: 'Система управления рестораном' },
-            { name: 'Битрикс24', description: 'CRM система для бизнеса. От 3 000 ₽. Подробнее на worldcashbox24.ru' },
+            { name: 'Битрикс24', description: 'CRM система для бизнеса. От 3 000 ₽. Подробнее на digital.worldcashbox.ru' },
           ].map((item, index) => (
             <motion.div
               key={item.name}
@@ -230,12 +230,12 @@ export default function SoftwarePage() {
                   <>
                     CRM система для бизнеса. От 3 000 ₽.{' '}
                     <a 
-                      href="https://worldcashbox24.ru" 
+                      href="https://digital.worldcashbox.ru" 
                       target="_blank" 
                       rel="noopener noreferrer"
                       className="text-primary-600 hover:text-primary-700 underline font-semibold"
                     >
-                      Подробнее на worldcashbox24.ru
+                      Подробнее на digital.worldcashbox.ru
                     </a>
                   </>
                 ) : (
@@ -245,12 +245,12 @@ export default function SoftwarePage() {
               {item.name === 'Битрикс24' && (
                 <div className="flex flex-col gap-3">
                   <a 
-                    href="https://worldcashbox24.ru" 
+                    href="https://digital.worldcashbox.ru" 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="inline-block bg-primary-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-primary-700 transition text-center"
                   >
-                    Подробнее на worldcashbox24.ru →
+                    Подробнее на digital.worldcashbox.ru →
                   </a>
                   <motion.button
                     whileHover={{ scale: 1.05 }}

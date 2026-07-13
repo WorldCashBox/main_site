@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
@@ -17,7 +17,7 @@ import { Product, categories } from '@/data/products'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import RequestForm from '@/components/RequestForm'
-import { METRIKA_GOALS, reachMetrikaGoal } from '@/lib/yandex-metrika'
+import { trackProductDetail } from '@/lib/yandex-metrika'
 
 const categoryIcons: Record<string, string> = {
   equipment: '',
@@ -42,11 +42,11 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
     addToCart(product, 1, (message) => {
       showToast(message, 3000)
     })
-    reachMetrikaGoal(METRIKA_GOALS.ADD_TO_CART, {
-      product_id: product.id,
-      product_name: product.name,
-    })
   }
+
+  useEffect(() => {
+    trackProductDetail(product)
+  }, [product])
 
   const handleOrder = () => {
     setShowForm(true)
@@ -227,12 +227,12 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
                   <>
                     CRM система для управления бизнесом.{' '}
                     <a
-                      href="https://worldcashbox24.ru"
+                      href="https://digital.worldcashbox.ru"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary-600 hover:text-primary-700 underline font-semibold"
                     >
-                      Подробнее на worldcashbox24.ru
+                      Подробнее на digital.worldcashbox.ru
                     </a>
                   </>
                 ) : (

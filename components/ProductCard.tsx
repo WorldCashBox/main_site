@@ -294,12 +294,12 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
             <>
               CRM система для управления бизнесом.{' '}
               <a 
-                href="https://worldcashbox24.ru" 
+                href="https://digital.worldcashbox.ru" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="text-primary-600 hover:text-primary-700 underline font-semibold"
               >
-                Подробнее на worldcashbox24.ru
+                Подробнее на digital.worldcashbox.ru
               </a>
             </>
           ) : (

@@ -23,6 +23,14 @@ export const COMPANY = {
 
 export const SAME_AS_LINKS = [
   {
+    label: 'Разработка и CRM — digital.worldcashbox.ru',
+    url: 'https://digital.worldcashbox.ru/',
+  },
+  {
+    label: 'EVOBOX — онлайн-кассы Эвотор',
+    url: 'https://evoboxvl.ru/',
+  },
+  {
     label: 'WorldCashbox на Яндекс.Картах',
     url: 'https://yandex.ru/profile/-/CTEnm4~Y',
   },

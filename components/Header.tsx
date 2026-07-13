@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Menu, X, ShoppingCart, Phone, MessageCircle } from 'lucide-react'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { useCart } from '@/contexts/CartContext'
+import { ECOSYSTEM_SITES } from '@/lib/ecosystem'
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -203,6 +204,13 @@ export default function Header() {
             <Link href="/spisokuslug" className="text-gray-700 hover:text-primary-600 transition">
               Услуги
             </Link>
+            <a
+              href={ECOSYSTEM_SITES.digital.url}
+              className="text-gray-700 hover:text-primary-600 transition"
+              rel="noopener noreferrer"
+            >
+              Разработка
+            </a>
             <Link href="/blog" className="text-gray-700 hover:text-primary-600 transition">
               Блог
             </Link>
@@ -271,6 +279,22 @@ export default function Header() {
               <Link href="/avtomatizatsciaobshepita" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Автоматизация общепита</Link>
             </div>
             <Link href="/spisokuslug" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Услуги</Link>
+            <a
+              href={ECOSYSTEM_SITES.digital.url}
+              className="block py-2 text-gray-700 hover:text-primary-600"
+              rel="noopener noreferrer"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              {ECOSYSTEM_SITES.digital.label}
+            </a>
+            <a
+              href={ECOSYSTEM_SITES.evobox.url}
+              className="block py-2 text-gray-700 hover:text-primary-600"
+              rel="noopener noreferrer"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              {ECOSYSTEM_SITES.evobox.label}
+            </a>
             <Link href="/blog" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Блог</Link>
             <Link href="/contacts" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Контакты</Link>
             <Link href="/promotions" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Акции</Link>
