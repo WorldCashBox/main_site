@@ -8,6 +8,11 @@ const nextConfig = {
         destination: '/favicon.png',
         permanent: true,
       },
+      {
+        source: '/avtomatizatsiya',
+        destination: 'https://digital.worldcashbox.ru/services/bitrix24',
+        permanent: true,
+      },
     ]
   },
   images: {
