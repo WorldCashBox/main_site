@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
 """Deploy Metrika ID to production."""
-import os
-import paramiko
 import sys
 from pathlib import Path
 
+from ssh_connect import connect
+
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-HOST = '45.11.92.217'
-USER = 'root'
-PASSWORD = os.environ.get('WCB_SSH_PASSWORD', '')
 PROJECT = '/var/www/worldcashbox'
 ROOT = Path(__file__).resolve().parent.parent
-METRIKA_ID = '110434585'
+METRIKA_ID = '49121116'
 
 
 def run(c, cmd, timeout=600):
@@ -26,20 +23,21 @@ def run(c, cmd, timeout=600):
         print(err, end='', flush=True)
     if code != 0:
         raise SystemExit(f'FAIL({code}): {cmd}')
+    return out
 
 
 def main():
-    if not PASSWORD:
-        raise SystemExit('Set WCB_SSH_PASSWORD env var')
-
-    c = paramiko.SSHClient()
-    c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(HOST, username=USER, password=PASSWORD)
+    c = connect()
     sftp = c.open_sftp()
 
-    sftp.put(str(ROOT / 'components' / 'analytics' / 'YandexMetrika.tsx'),
-             f'{PROJECT}/components/analytics/YandexMetrika.tsx')
-    sftp.put(str(ROOT / 'ecosystem.config.js'), f'{PROJECT}/ecosystem.config.js')
+    upload_paths = [
+        'components/analytics/YandexMetrika.tsx',
+        'lib/yandex-metrika.ts',
+        'ecosystem.config.js',
+        'scripts/deploy-production.sh',
+    ]
+    for rel in upload_paths:
+        sftp.put(str(ROOT / rel), f'{PROJECT}/{rel}')
 
     env_out = run(c, f'cat {PROJECT}/.env.production') or ''
     env_map = {}

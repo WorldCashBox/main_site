@@ -12,10 +12,13 @@ export const METRIKA_GOALS = {
   ORDER_START: 'order_start',
 } as const
 
+/** Основной счётчик worldcashbox.ru (API + Вебмастер). */
+export const WORLD_CASHBOX_METRIKA_ID = 49121116
+
 export function getMetrikaCounterId(): number | null {
   const raw = process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID
-  if (!raw || !/^\d+$/.test(raw)) return null
-  return Number(raw)
+  if (raw && /^\d+$/.test(raw)) return Number(raw)
+  return WORLD_CASHBOX_METRIKA_ID
 }
 
 function pushDataLayer(payload: Record<string, unknown>): void {

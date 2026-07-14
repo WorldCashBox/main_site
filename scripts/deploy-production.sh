@@ -31,6 +31,17 @@ fi
 
 echo "products.json OK ($PRODUCTS_SIZE_AFTER bytes)"
 
+echo "=== Ensure Metrika counter in .env.production ==="
+ENV_FILE="$PROJECT_DIR/.env.production"
+METRIKA_ID="49121116"
+touch "$ENV_FILE"
+if grep -q '^NEXT_PUBLIC_YANDEX_METRIKA_ID=' "$ENV_FILE"; then
+  sed -i "s/^NEXT_PUBLIC_YANDEX_METRIKA_ID=.*/NEXT_PUBLIC_YANDEX_METRIKA_ID=$METRIKA_ID/" "$ENV_FILE"
+else
+  echo "NEXT_PUBLIC_YANDEX_METRIKA_ID=$METRIKA_ID" >> "$ENV_FILE"
+fi
+grep '^NEXT_PUBLIC_YANDEX_METRIKA_ID=' "$ENV_FILE"
+
 echo "=== Install & build ==="
 npm ci || npm install
 npm run build
