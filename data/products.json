@@ -27260,10 +27260,10 @@
   },
   {
     "id": "x3598467",
-    "name": "iikoServer",
-    "category": "equipment",
+    "name": "iikoServer — лицензия iiko для ресторана",
+    "category": "software",
     "price": 40947,
-    "description": "iikoServer. Оборудование.",
+    "description": "iikoServer — серверная часть системы iiko для ресторанов и кафе. Поставка лицензии, установка, настройка и поддержка во Владивостоке и Приморском крае. Запросите расчёт у WorldCashBox.",
     "features": [
       "Качественный товар",
       "Проверенное решение"

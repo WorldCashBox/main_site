@@ -13,6 +13,11 @@ const nextConfig = {
         destination: 'https://digital.worldcashbox.ru/services/bitrix24',
         permanent: true,
       },
+      {
+        source: '/tproduct/1-419915743861-iikoserver',
+        destination: '/products/x3598467',
+        permanent: true,
+      },
     ]
   },
   images: {
