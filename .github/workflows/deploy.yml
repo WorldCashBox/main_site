@@ -49,3 +49,12 @@ jobs:
               pm2 reload ecosystem.config.js --update-env
               pm2 save
             fi
+
+      - name: Trigger Hub article sync
+        if: success() && secrets.HUB_REPO_DISPATCH_PAT != ''
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.HUB_REPO_DISPATCH_PAT }}
+          repository: WorldCashBox/wcb-content-hub
+          event-type: site-deployed
+          client-payload: '{"site":"worldcashbox"}'
