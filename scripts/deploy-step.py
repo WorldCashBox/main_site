@@ -35,7 +35,6 @@ def main():
         run(c, f'mkdir -p {backup_dir}')
         run(c, f'cp {PROJECT}/data/products.json {backup_dir}/')
         run(c, f'cp {PROJECT}/data/promotions.json {backup_dir}/')
-        run(c, f'cp -a {PROJECT}/data/articles {backup_dir}/articles 2>/dev/null || true')
         run(c, f'cp {PROJECT}/.env.production {backup_dir}/')
         run(c, f'cp /etc/nginx/sites-available/worldcashbox {backup_dir}/nginx.conf')
         run(c, f'wc -c {backup_dir}/products.json')
@@ -46,8 +45,7 @@ def main():
         run(c, f'cd {PROJECT} && git fetch {MAIN_REPO} main')
         dirs = 'app components lib contexts data nginx public scripts middleware.ts next.config.js package.json package-lock.json tsconfig.json tailwind.config.ts postcss.config.js ecosystem.config.js'
         run(c, f'cd {PROJECT} && git checkout FETCH_HEAD -- {dirs}')
-        if backup_dir:
-            run(c, f'cp -a {backup_dir}/articles/. {PROJECT}/data/articles/ 2>/dev/null || true')
+        run(c, f'mkdir -p {PROJECT}/data/articles')
         run(c, f'wc -c {PROJECT}/data/products.json')
 
     if step in ('env', 'all'):
