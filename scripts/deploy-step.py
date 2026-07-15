@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-import os
-import paramiko
 import sys
+
+from ssh_connect import connect
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 sys.stdout.reconfigure(line_buffering=True)
 
-HOST, USER, PASSWORD = '45.11.92.217', 'root', os.environ.get('WCB_SSH_PASSWORD', '')
 PROJECT = '/var/www/worldcashbox'
 MAIN_REPO = 'https://github.com/WorldCashBox/main_site.git'
 
@@ -26,32 +25,29 @@ def run(c, cmd, timeout=600, ok=(0,)):
 
 def main():
     step = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    c = paramiko.SSHClient()
-    c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(HOST, username=USER, password=PASSWORD)
+    c = connect()
     sftp = c.open_sftp()
+    backup_dir = None
 
     if step in ('backup', 'all'):
         ts = __import__('time').strftime('%Y%m%d_%H%M%S')
-        b = f'{PROJECT}/backups/pre-deploy-{ts}'
-        run(c, f'mkdir -p {b}')
-        run(c, f'cp {PROJECT}/data/products.json {b}/')
-        run(c, f'cp {PROJECT}/data/promotions.json {b}/')
-        run(c, f'cp {PROJECT}/.env.production {b}/')
-        run(c, f'cp /etc/nginx/sites-available/worldcashbox {b}/nginx.conf')
-        run(c, f'wc -c {b}/products.json')
-        print(f'BACKUP_DIR={b}', flush=True)
+        backup_dir = f'{PROJECT}/backups/pre-deploy-{ts}'
+        run(c, f'mkdir -p {backup_dir}')
+        run(c, f'cp {PROJECT}/data/products.json {backup_dir}/')
+        run(c, f'cp {PROJECT}/data/promotions.json {backup_dir}/')
+        run(c, f'cp -a {PROJECT}/data/articles {backup_dir}/articles 2>/dev/null || true')
+        run(c, f'cp {PROJECT}/.env.production {backup_dir}/')
+        run(c, f'cp /etc/nginx/sites-available/worldcashbox {backup_dir}/nginx.conf')
+        run(c, f'wc -c {backup_dir}/products.json')
+        print(f'BACKUP_DIR={backup_dir}', flush=True)
 
     if step in ('code', 'all'):
         # Fetch SEO code from correct repo; never touch products.json
         run(c, f'cd {PROJECT} && git fetch {MAIN_REPO} main')
         dirs = 'app components lib contexts data nginx public scripts middleware.ts next.config.js package.json package-lock.json tsconfig.json tailwind.config.ts postcss.config.js ecosystem.config.js'
         run(c, f'cd {PROJECT} && git checkout FETCH_HEAD -- {dirs}')
-        # articles JSON only (not products.json)
-        run(c, f'cd {PROJECT} && git checkout FETCH_HEAD -- data/articles/ data/faq.ts data/businessSolutions.ts data/products.ts 2>/dev/null; true')
-        # Header mobile fix (local uncommitted)
-        sftp.put(str(__import__('pathlib').Path(__file__).resolve().parent.parent / 'components' / 'Header.tsx'),
-                 f'{PROJECT}/components/Header.tsx')
+        if backup_dir:
+            run(c, f'cp -a {backup_dir}/articles/. {PROJECT}/data/articles/ 2>/dev/null || true')
         run(c, f'wc -c {PROJECT}/data/products.json')
 
     if step in ('env', 'all'):

@@ -11,6 +11,9 @@ mkdir -p "$BACKUP_DIR"
 echo "=== Backup data files ==="
 cp "$PROJECT_DIR/data/products.json" "$BACKUP_DIR/products.json"
 cp "$PROJECT_DIR/data/promotions.json" "$BACKUP_DIR/promotions.json"
+if [[ -d "$PROJECT_DIR/data/articles" ]]; then
+  cp -a "$PROJECT_DIR/data/articles" "$BACKUP_DIR/articles"
+fi
 PRODUCTS_SIZE_BEFORE="$(wc -c < "$PROJECT_DIR/data/products.json")"
 
 echo "=== Pull latest code ==="
@@ -30,6 +33,12 @@ if [[ "$PRODUCTS_SIZE_BEFORE" != "$PRODUCTS_SIZE_AFTER" ]]; then
 fi
 
 echo "products.json OK ($PRODUCTS_SIZE_AFTER bytes)"
+
+if [[ -d "$BACKUP_DIR/articles" ]]; then
+  mkdir -p "$PROJECT_DIR/data/articles"
+  cp -a "$BACKUP_DIR/articles/." "$PROJECT_DIR/data/articles/"
+  echo "Restored data/articles from backup ($(find "$PROJECT_DIR/data/articles" -maxdepth 1 -name '*.json' | wc -l) files)"
+fi
 
 echo "=== Ensure Metrika counter in .env.production ==="
 ENV_FILE="$PROJECT_DIR/.env.production"
