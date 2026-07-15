@@ -45,6 +45,17 @@ else
 fi
 grep '^NEXT_PUBLIC_YANDEX_METRIKA_ID=' "$ENV_FILE"
 
+GA4_ID="G-F4MZ76NDC6"
+if [[ -f "$PROJECT_DIR/deploy/ga4-measurement-id.local.txt" ]]; then
+  GA4_ID="$(tr -d '\r\n' < "$PROJECT_DIR/deploy/ga4-measurement-id.local.txt")"
+fi
+if grep -q '^NEXT_PUBLIC_GA_MEASUREMENT_ID=' "$ENV_FILE"; then
+  sed -i "s/^NEXT_PUBLIC_GA_MEASUREMENT_ID=.*/NEXT_PUBLIC_GA_MEASUREMENT_ID=$GA4_ID/" "$ENV_FILE"
+else
+  echo "NEXT_PUBLIC_GA_MEASUREMENT_ID=$GA4_ID" >> "$ENV_FILE"
+fi
+grep '^NEXT_PUBLIC_GA_MEASUREMENT_ID=' "$ENV_FILE"
+
 echo "=== Install & build ==="
 npm ci || npm install
 npm run build

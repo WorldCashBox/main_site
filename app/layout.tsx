@@ -9,6 +9,7 @@ import { ToastProvider } from '@/contexts/ToastContext'
 import AssistantWrapper from '@/components/AssistantWrapper'
 import Cart from '@/components/Cart'
 import YandexMetrika from '@/components/analytics/YandexMetrika'
+import GoogleAnalytics from '@/components/analytics/GoogleAnalytics'
 import JsonLd from '@/components/seo/JsonLd'
 import { buildOrganizationJsonLd } from '@/lib/seo/jsonld'
 import { rootMetadata } from '@/lib/seo/metadata'
@@ -32,6 +33,7 @@ export default function RootLayout({
     <html lang="ru">
       <body className={inter.className}>
         <YandexMetrika />
+        <GoogleAnalytics />
         <JsonLd data={buildOrganizationJsonLd()} />
         <AssistantProvider>
           <ToastProvider>
