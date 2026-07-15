@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Upload only code dirs — skip products.json and public/images."""
 import os
-import paramiko
 import sys
 from pathlib import Path
 
+from ssh_connect import connect
+
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-HOST, USER, PASSWORD = '45.11.92.217', 'root', os.environ.get('WCB_SSH_PASSWORD', '')
 PROJECT = '/var/www/worldcashbox'
 ROOT = Path(__file__).resolve().parent.parent
 
-UPLOAD_DIRS = ['app', 'components', 'lib', 'contexts', 'data/articles', 'nginx', 'memory']
+# data/articles — only on server via Content Hub publish, never from git
+UPLOAD_DIRS = ['app', 'components', 'lib', 'contexts', 'nginx', 'memory']
 UPLOAD_FILES = [
     'data/faq.ts', 'data/businessSolutions.ts', 'data/products.ts',
     'middleware.ts', 'next.config.js', 'package.json', 'package-lock.json',
@@ -50,9 +51,7 @@ def upload_dir(sftp, local: Path, remote: str):
 
 
 def main():
-    c = paramiko.SSHClient()
-    c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(HOST, username=USER, password=PASSWORD)
+    c = connect()
     sftp = c.open_sftp()
 
     for d in UPLOAD_DIRS:
