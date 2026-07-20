@@ -116,7 +116,7 @@ export default function VideoSurveillancePage() {
   }
 
   return (
-    <div className="min-h-screen pt-20 pb-28 md:pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
+    <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
       {/* Hero Section */}
       <section className="relative py-20 bg-gradient-to-br from-primary-600 via-primary-700 to-primary-800 text-white overflow-hidden">
         <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10"></div>
@@ -169,64 +169,60 @@ export default function VideoSurveillancePage() {
           </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8">
-          {/* Search and Products */}
-          <div className="md:col-span-2">
-            <div className="bg-white rounded-2xl shadow-xl p-6 mb-6">
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <input
-                  type="text"
-                  placeholder="Поиск по видеонаблюдению..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
+        <div className="space-y-6">
+          <div className="bg-white rounded-2xl shadow-xl p-6">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <input
+                type="text"
+                placeholder="Поиск по видеонаблюдению..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
             </div>
-
-            {loading ? (
-              <div className="text-center py-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600 mx-auto"></div>
-                <p className="mt-4 text-gray-600">Загрузка товаров...</p>
-              </div>
-            ) : filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredProducts.map((product, index) => (
-                  <motion.div
-                    key={product.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <ProductCard 
-                      product={product} 
-                      onSelect={() => {
-                        setSelectedProduct(product)
-                        setShowForm(true)
-                      }}
-                    />
-                  </motion.div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-20 bg-white rounded-2xl shadow-xl">
-                <Camera className="w-20 h-20 text-gray-400 mx-auto mb-4" />
-                <p className="text-xl text-gray-600 mb-4">Товары не найдены</p>
-                <p className="text-gray-500">Попробуйте изменить параметры поиска</p>
-              </div>
-            )}
           </div>
 
-          {/* Order Form */}
-          <CatalogOrderPanel
-            orderData={orderData}
-            onOrderDataChange={setOrderData}
-            onSubmit={handleOrderSubmit}
-            headingLevel="h3"
-          />
+          {loading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Загрузка товаров...</p>
+            </div>
+          ) : filteredProducts.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredProducts.map((product, index) => (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                >
+                  <ProductCard
+                    product={product}
+                    onSelect={() => {
+                      setSelectedProduct(product)
+                      setShowForm(true)
+                    }}
+                  />
+                </motion.div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-20 bg-white rounded-2xl shadow-xl">
+              <Camera className="w-20 h-20 text-gray-400 mx-auto mb-4" />
+              <p className="text-xl text-gray-600 mb-4">Товары не найдены</p>
+              <p className="text-gray-500">Попробуйте изменить параметры поиска</p>
+            </div>
+          )}
         </div>
       </section>
+
+      <CatalogOrderPanel
+        orderData={orderData}
+        onOrderDataChange={setOrderData}
+        onSubmit={handleOrderSubmit}
+        headingLevel="h3"
+      />
 
       {/* CTA Section */}
       <section className="container mx-auto px-4 py-20">
