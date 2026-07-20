@@ -7,10 +7,11 @@ import ProductCard from '@/components/ProductCard'
 import RequestForm from '@/components/RequestForm'
 import CashRegisterComparison from '@/components/seo/CashRegisterComparison'
 import GeoDefinition from '@/components/seo/GeoDefinition'
+import CatalogOrderPanel from '@/components/catalog/CatalogOrderPanel'
 import { Product } from '@/data/products'
 import { CatalogPageConfig } from '@/lib/catalog-pages'
 import { getGeoDefinition } from '@/lib/seo/geo-definitions'
-import { formatPhoneNumber, getPhoneDigits } from '@/lib/phoneMask'
+import { getPhoneDigits } from '@/lib/phoneMask'
 
 type CategoryProductsClientProps = {
   config: CatalogPageConfig
@@ -69,7 +70,7 @@ export default function CategoryProductsClient({
   const geo = config.geoRouteKey ? getGeoDefinition(config.geoRouteKey) : undefined
 
   return (
-    <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
+    <div className="min-h-screen pt-20 pb-28 md:pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
       <section className="relative py-20 bg-gradient-to-br from-primary-600 via-primary-700 to-primary-800 text-white overflow-hidden">
         <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10"></div>
         <div className="container mx-auto px-4 relative z-10">
@@ -122,53 +123,11 @@ export default function CategoryProductsClient({
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-xl p-6">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Ваш заказ</h2>
-            <form onSubmit={handleOrderSubmit} className="space-y-4">
-              <input
-                type="text"
-                placeholder="Имя"
-                value={orderData.name}
-                onChange={(e) => setOrderData({ ...orderData, name: e.target.value })}
-                className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-              <input
-                type="email"
-                placeholder="E-mail"
-                value={orderData.email}
-                onChange={(e) => setOrderData({ ...orderData, email: e.target.value })}
-                className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-              <input
-                type="tel"
-                placeholder="+7 (999) 123-45-67"
-                value={orderData.phone}
-                onChange={(e) => {
-                  setOrderData({ ...orderData, phone: formatPhoneNumber(e.target.value) })
-                }}
-                onBlur={(e) => {
-                  const digits = getPhoneDigits(e.target.value)
-                  if (digits.length >= 11) {
-                    setOrderData({ ...orderData, phone: formatPhoneNumber(digits) })
-                  }
-                }}
-                className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                maxLength={18}
-              />
-              <motion.button
-                type="submit"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="w-full bg-gradient-to-r from-primary-600 to-primary-500 text-white py-3 rounded-xl font-bold hover:shadow-lg transition"
-              >
-                Оформить заказ
-              </motion.button>
-              <p className="text-xs text-gray-500 text-center">
-                Нажимая кнопку «Оформить заказ» вы соглашаетесь с политикой в отношении
-                обработки персональных данных
-              </p>
-            </form>
-          </div>
+          <CatalogOrderPanel
+            orderData={orderData}
+            onOrderDataChange={setOrderData}
+            onSubmit={handleOrderSubmit}
+          />
         </div>
 
         {filteredProducts.length > 0 ? (

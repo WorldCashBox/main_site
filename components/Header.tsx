@@ -2,15 +2,18 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Menu, X, ShoppingCart, Phone, MessageCircle } from 'lucide-react'
+import { ChevronRight, Menu, X, ShoppingCart, Phone, MessageCircle } from 'lucide-react'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { useCart } from '@/contexts/CartContext'
 import { ECOSYSTEM_SITES } from '@/lib/ecosystem'
+import { EQUIPMENT_SUBCATEGORIES } from '@/lib/equipment-subcategories'
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isCatalogOpen, setIsCatalogOpen] = useState(false)
   const [isBusinessOpen, setIsBusinessOpen] = useState(false)
+  const [isEquipmentFlyoutOpen, setIsEquipmentFlyoutOpen] = useState(false)
+  const [isMobileEquipmentOpen, setIsMobileEquipmentOpen] = useState(false)
   const [catalogTimeout, setCatalogTimeout] = useState<NodeJS.Timeout | null>(null)
   const [businessTimeout, setBusinessTimeout] = useState<NodeJS.Timeout | null>(null)
   const { openAssistant } = useAssistant()
@@ -27,7 +30,8 @@ export default function Header() {
   const handleCatalogMouseLeave = () => {
     const timeout = setTimeout(() => {
       setIsCatalogOpen(false)
-    }, 200) // Задержка 200ms перед закрытием
+      setIsEquipmentFlyoutOpen(false)
+    }, 200)
     setCatalogTimeout(timeout)
   }
 
@@ -42,8 +46,13 @@ export default function Header() {
   const handleBusinessMouseLeave = () => {
     const timeout = setTimeout(() => {
       setIsBusinessOpen(false)
-    }, 200) // Задержка 200ms перед закрытием
+    }, 200)
     setBusinessTimeout(timeout)
+  }
+
+  const closeMobileMenu = () => {
+    setIsMenuOpen(false)
+    setIsMobileEquipmentOpen(false)
   }
 
   return (
@@ -61,14 +70,16 @@ export default function Header() {
             <Link href="/about" className="text-gray-700 hover:text-primary-600 transition">
               О нас
             </Link>
-            <div 
+            <div
               className="relative"
               onMouseEnter={handleCatalogMouseEnter}
               onMouseLeave={handleCatalogMouseLeave}
             >
-              <button 
+              <button
                 className={`text-gray-700 hover:text-primary-600 transition-colors duration-200 flex items-center ${isCatalogOpen ? 'text-primary-600' : ''}`}
                 onClick={() => setIsCatalogOpen(!isCatalogOpen)}
+                aria-expanded={isCatalogOpen}
+                aria-haspopup="true"
               >
                 Каталог
                 <svg className={`w-4 h-4 ml-1 transition-transform duration-200 ${isCatalogOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,128 +87,143 @@ export default function Header() {
                 </svg>
               </button>
               {isCatalogOpen && (
-                <div 
+                <div
                   className="absolute top-full left-0 mt-2 bg-white rounded-lg shadow-2xl border border-gray-200"
                   onMouseEnter={handleCatalogMouseEnter}
                   onMouseLeave={handleCatalogMouseLeave}
-                  style={{ 
+                  style={{
                     zIndex: 99999,
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    marginTop: '0.5rem',
-                    opacity: 1,
-                    visibility: 'visible',
-                    transform: 'translateY(0)',
-                    pointerEvents: 'auto',
                     minWidth: '240px',
                     width: 'max-content',
                     maxWidth: '320px',
-                    padding: '0.5rem 0'
+                    padding: '0.5rem 0',
                   }}
                 >
-                <Link 
-                  href="/oborudovaniekatalog" 
-                  className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsCatalogOpen(false)}
-                >
-                  Оборудование
-                </Link>
-                <Link 
-                  href="/catalog/raskhodnyematerialy" 
-                  className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsCatalogOpen(false)}
-                >
-                  Расходные материалы
-                </Link>
-                <Link 
-                  href="/videonabludenie" 
-                  className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsCatalogOpen(false)}
-                >
-                  Видеонаблюдение
-                </Link>
-                <Link 
-                  href="/programmnoeobespechenie" 
-                  className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsCatalogOpen(false)}
-                >
-                  Программное обеспечение
-                </Link>
-                <div className="border-t border-gray-100 my-1"></div>
-                <Link 
-                  href="/catalog" 
-                  className="block px-4 py-3 text-primary-600 font-semibold hover:bg-primary-50 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsCatalogOpen(false)}
-                >
-                  Все категории
-                </Link>
+                  <div
+                    onMouseEnter={() => setIsEquipmentFlyoutOpen(true)}
+                    onMouseLeave={() => setIsEquipmentFlyoutOpen(false)}
+                  >
+                    <Link
+                      href="/oborudovaniekatalog"
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                      onClick={() => {
+                        setIsCatalogOpen(false)
+                        setIsEquipmentFlyoutOpen(false)
+                      }}
+                    >
+                      <span>Оборудование</span>
+                      <ChevronRight
+                        className={`w-4 h-4 shrink-0 text-gray-400 transition-transform ${isEquipmentFlyoutOpen ? 'rotate-90' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                    {isEquipmentFlyoutOpen && (
+                      <div className="pb-2 border-b border-gray-100 mb-1">
+                        {EQUIPMENT_SUBCATEGORIES.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            className="block pl-8 pr-4 py-2 text-sm text-gray-600 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150"
+                            onClick={() => {
+                              setIsCatalogOpen(false)
+                              setIsEquipmentFlyoutOpen(false)
+                            }}
+                          >
+                            {item.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <Link
+                    href="/catalog/raskhodnyematerialy"
+                    className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                    onClick={() => setIsCatalogOpen(false)}
+                  >
+                    Расходные материалы
+                  </Link>
+                  <Link
+                    href="/videonabludenie"
+                    className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                    onClick={() => setIsCatalogOpen(false)}
+                  >
+                    Видеонаблюдение
+                  </Link>
+                  <Link
+                    href="/programmnoeobespechenie"
+                    className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                    onClick={() => setIsCatalogOpen(false)}
+                  >
+                    Программное обеспечение
+                  </Link>
+                  <div className="border-t border-gray-100 my-1"></div>
+                  <Link
+                    href="/catalog"
+                    className="block px-4 py-3 text-primary-600 font-semibold hover:bg-primary-50 transition-colors duration-150 whitespace-nowrap"
+                    onClick={() => setIsCatalogOpen(false)}
+                  >
+                    Все категории
+                  </Link>
                 </div>
               )}
             </div>
-            <div 
+            <div
               className="relative"
               onMouseEnter={handleBusinessMouseEnter}
               onMouseLeave={handleBusinessMouseLeave}
             >
-              <button 
+              <button
                 className={`text-gray-700 hover:text-primary-600 transition-colors duration-200 flex items-center ${isBusinessOpen ? 'text-primary-600' : ''}`}
                 onClick={() => setIsBusinessOpen(!isBusinessOpen)}
+                aria-expanded={isBusinessOpen}
+                aria-haspopup="true"
               >
-                Бизнес
+                Бизнес решения
                 <svg className={`w-4 h-4 ml-1 transition-transform duration-200 ${isBusinessOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
               {isBusinessOpen && (
-                <div 
+                <div
                   className="absolute top-full left-0 mt-2 bg-white rounded-lg shadow-2xl border border-gray-200"
                   onMouseEnter={handleBusinessMouseEnter}
                   onMouseLeave={handleBusinessMouseLeave}
-                  style={{ 
+                  style={{
                     zIndex: 99999,
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    marginTop: '0.5rem',
-                    opacity: 1,
-                    visibility: 'visible',
-                    transform: 'translateY(0)',
-                    pointerEvents: 'auto',
                     minWidth: '200px',
                     width: 'max-content',
                     maxWidth: '280px',
-                    padding: '0.5rem 0'
+                    padding: '0.5rem 0',
                   }}
                 >
-                <Link 
-                  href="/business/restaurant" 
-                  className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsBusinessOpen(false)}
-                >
-                  Общепит
-                </Link>
-                <Link 
-                  href="/business/retail" 
-                  className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsBusinessOpen(false)}
-                >
-                  Розничная торговля
-                </Link>
-                <Link 
-                  href="/business/services" 
-                  className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsBusinessOpen(false)}
-                >
-                  Услуги
-                </Link>
-                <Link 
-                  href="/avtomatizatsciaobshepita" 
-                  className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                  onClick={() => setIsBusinessOpen(false)}
-                >
-                  Автоматизация общепита
-                </Link>
+                  <Link
+                    href="/business/restaurant"
+                    className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                    onClick={() => setIsBusinessOpen(false)}
+                  >
+                    Общепит
+                  </Link>
+                  <Link
+                    href="/business/retail"
+                    className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                    onClick={() => setIsBusinessOpen(false)}
+                  >
+                    Розничная торговля
+                  </Link>
+                  <Link
+                    href="/business/services"
+                    className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                    onClick={() => setIsBusinessOpen(false)}
+                  >
+                    Услуги
+                  </Link>
+                  <Link
+                    href="/avtomatizatsciaobshepita"
+                    className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                    onClick={() => setIsBusinessOpen(false)}
+                  >
+                    Автоматизация общепита
+                  </Link>
                 </div>
               )}
             </div>
@@ -262,28 +288,61 @@ export default function Header() {
         {/* Mobile Menu */}
         {isMenuOpen && (
           <nav className="md:hidden py-4 border-t space-y-1">
-            <Link href="/about" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>О нас</Link>
+            <Link href="/about" className="block py-2 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>О нас</Link>
             <div className="py-2">
               <div className="text-sm font-semibold text-gray-500 mb-1">Каталог</div>
-              <Link href="/oborudovaniekatalog" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Оборудование</Link>
-              <Link href="/catalog/raskhodnyematerialy" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Расходные материалы</Link>
-              <Link href="/videonabludenie" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Видеонаблюдение</Link>
-              <Link href="/programmnoeobespechenie" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Программное обеспечение</Link>
-              <Link href="/catalog" className="block py-1.5 pl-4 text-primary-600 font-semibold" onClick={() => setIsMenuOpen(false)}>Все категории</Link>
+              <div className="pl-4">
+                <div className="flex items-center justify-between">
+                  <Link
+                    href="/oborudovaniekatalog"
+                    className="block py-1.5 text-gray-700 hover:text-primary-600"
+                    onClick={closeMobileMenu}
+                  >
+                    Оборудование
+                  </Link>
+                  <button
+                    type="button"
+                    className="p-2 text-gray-500 hover:text-primary-600"
+                    aria-expanded={isMobileEquipmentOpen}
+                    aria-label={isMobileEquipmentOpen ? 'Скрыть подкатегории оборудования' : 'Показать подкатегории оборудования'}
+                    onClick={() => setIsMobileEquipmentOpen((open) => !open)}
+                  >
+                    <ChevronRight className={`w-4 h-4 transition-transform ${isMobileEquipmentOpen ? 'rotate-90' : ''}`} />
+                  </button>
+                </div>
+                {isMobileEquipmentOpen && (
+                  <div className="pl-3 border-l border-primary-100 mb-2">
+                    {EQUIPMENT_SUBCATEGORIES.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="block py-1.5 text-sm text-gray-600 hover:text-primary-600"
+                        onClick={closeMobileMenu}
+                      >
+                        {item.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <Link href="/catalog/raskhodnyematerialy" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Расходные материалы</Link>
+              <Link href="/videonabludenie" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Видеонаблюдение</Link>
+              <Link href="/programmnoeobespechenie" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Программное обеспечение</Link>
+              <Link href="/catalog" className="block py-1.5 pl-4 text-primary-600 font-semibold" onClick={closeMobileMenu}>Все категории</Link>
             </div>
             <div className="py-2">
-              <div className="text-sm font-semibold text-gray-500 mb-1">Бизнес</div>
-              <Link href="/business/restaurant" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Общепит</Link>
-              <Link href="/business/retail" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Розничная торговля</Link>
-              <Link href="/business/services" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Услуги</Link>
-              <Link href="/avtomatizatsciaobshepita" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Автоматизация общепита</Link>
+              <div className="text-sm font-semibold text-gray-500 mb-1">Бизнес решения</div>
+              <Link href="/business/restaurant" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Общепит</Link>
+              <Link href="/business/retail" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Розничная торговля</Link>
+              <Link href="/business/services" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Услуги</Link>
+              <Link href="/avtomatizatsciaobshepita" className="block py-1.5 pl-4 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Автоматизация общепита</Link>
             </div>
-            <Link href="/spisokuslug" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Услуги</Link>
+            <Link href="/spisokuslug" className="block py-2 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Услуги</Link>
             <a
               href={ECOSYSTEM_SITES.digital.urlHeader}
               className="block py-2 text-gray-700 hover:text-primary-600"
               rel="noopener noreferrer"
-              onClick={() => setIsMenuOpen(false)}
+              onClick={closeMobileMenu}
             >
               {ECOSYSTEM_SITES.digital.label}
             </a>
@@ -291,17 +350,16 @@ export default function Header() {
               href={ECOSYSTEM_SITES.evobox.urlHeader}
               className="block py-2 text-gray-700 hover:text-primary-600"
               rel="noopener noreferrer"
-              onClick={() => setIsMenuOpen(false)}
+              onClick={closeMobileMenu}
             >
               {ECOSYSTEM_SITES.evobox.label}
             </a>
-            <Link href="/blog" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Блог</Link>
-            <Link href="/contacts" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Контакты</Link>
-            <Link href="/promotions" className="block py-2 text-gray-700 hover:text-primary-600" onClick={() => setIsMenuOpen(false)}>Акции</Link>
+            <Link href="/blog" className="block py-2 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Блог</Link>
+            <Link href="/contacts" className="block py-2 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Контакты</Link>
+            <Link href="/promotions" className="block py-2 text-gray-700 hover:text-primary-600" onClick={closeMobileMenu}>Акции</Link>
           </nav>
         )}
       </div>
     </header>
   )
 }
-

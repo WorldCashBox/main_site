@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Search } from 'lucide-react'
-import Link from 'next/link'
 import { Product } from '@/data/products'
 import ProductCard from '@/components/ProductCard'
+import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
 import { useAssistant } from '@/contexts/AssistantContext'
 
 const categories = [
@@ -15,34 +15,6 @@ const categories = [
   { id: 'video', name: 'Видеонаблюдение' },
   { id: 'software', name: 'Программное обеспечение' },
 ]
-
-const equipmentSubcategories = [
-  'Онлайн-кассы',
-  'Фискальные регистраторы',
-  'Сканеры штрих-кода',
-  'Принтеры этикеток и чеков',
-  'Денежные ящики',
-  'Весы',
-  'POS-оборудование',
-  'Эквайринг',
-  'ТСД',
-  'Детекторы и счетчики банкнот',
-  'Системы вызова персонала',
-]
-
-const subcatLinks: Record<string, string> = {
-  'Онлайн-кассы': '/catalog/onlainkassy',
-  'Фискальные регистраторы': '/catalog/fiscalnyeregistratory',
-  'Сканеры штрих-кода': '/catalog/skaneryshtrikhkoda',
-  'Принтеры этикеток и чеков': '/catalog/printerchekov',
-  'Денежные ящики': '/catalog/denezhnyiyaschik',
-  'Весы': '/catalog/scales',
-  'POS-оборудование': '/catalog/posoborudovaniye',
-  'Эквайринг': '/catalog/acquiring',
-  'ТСД': '/catalog/terminalsboradannykh',
-  'Детекторы и счетчики банкнот': '/catalog/banknote',
-  'Системы вызова персонала': '/catalog/sistemyvyzovapersonala',
-}
 
 type EquipmentCatalogClientProps = {
   initialProducts: Product[]
@@ -137,32 +109,7 @@ export default function EquipmentCatalogClient({ initialProducts }: EquipmentCat
         </div>
 
         {selectedCategory === 'equipment' && (
-          <div className="bg-white rounded-2xl shadow-xl p-6 mb-8">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Категории оборудования:</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {equipmentSubcategories.map((subcat) => {
-                const link = subcatLinks[subcat]
-                return link ? (
-                  <Link key={subcat} href={link}>
-                    <motion.div
-                      whileHover={{ scale: 1.05 }}
-                      className="bg-primary-50 border-2 border-primary-200 rounded-xl p-4 text-center font-semibold text-primary-700 hover:bg-primary-100 transition cursor-pointer"
-                    >
-                      {subcat}
-                    </motion.div>
-                  </Link>
-                ) : (
-                  <motion.div
-                    key={subcat}
-                    whileHover={{ scale: 1.05 }}
-                    className="bg-primary-50 border-2 border-primary-200 rounded-xl p-4 text-center font-semibold text-primary-700 hover:bg-primary-100 transition cursor-pointer"
-                  >
-                    {subcat}
-                  </motion.div>
-                )
-              })}
-            </div>
-          </div>
+          <EquipmentSubcategoryGrid className="mb-8" />
         )}
 
         {filteredProducts.length > 0 ? (

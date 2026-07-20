@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
-import { ShoppingCart, Search, Filter } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { categories, Product } from '@/data/products'
 import ProductCard from './ProductCard'
 import RequestForm from './RequestForm'
+import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
 
 interface ProductsCatalogProps {
   showAll?: boolean
@@ -129,6 +130,10 @@ export default function ProductsCatalog({
               </button>
             ))}
           </div>
+
+          {selectedCategory === 'equipment' && (
+            <EquipmentSubcategoryGrid className="max-w-5xl mx-auto" />
+          )}
         </div>
 
         {/* Products Grid */}
