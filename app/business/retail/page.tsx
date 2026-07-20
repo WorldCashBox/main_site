@@ -215,7 +215,7 @@ export default function RetailPage() {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setShowContactForm(true)}
-                className="bg-white text-blue-600 px-10 py-4 rounded-2xl font-bold text-lg shadow-2xl"
+                className="bg-white text-primary-700 px-10 py-4 rounded-2xl font-bold text-lg shadow-2xl"
               >
                 Получить консультацию
               </motion.button>

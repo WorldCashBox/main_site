@@ -26,25 +26,25 @@ const statistics = [
     icon: Calendar,
     value: '10+',
     label: 'Лет на рынке',
-    color: 'from-blue-500 to-blue-600',
+    color: 'from-primary-500 to-primary-600',
   },
   {
     icon: Users,
     value: '500+',
     label: 'Довольных клиентов',
-    color: 'from-green-500 to-green-600',
+    color: 'from-primary-400 to-primary-500',
   },
   {
     icon: Building2,
     value: '1000+',
     label: 'Реализованных проектов',
-    color: 'from-purple-500 to-purple-600',
+    color: 'from-primary-600 to-primary-700',
   },
   {
     icon: Award,
     value: '24/7',
     label: 'Техническая поддержка',
-    color: 'from-orange-500 to-orange-600',
+    color: 'from-primary-500 to-primary-400',
   },
 ]
 

@@ -184,8 +184,8 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
                   <div
                     className={`px-4 py-2 rounded-xl font-semibold text-lg ${
                       product.inStock
-                        ? 'bg-green-100 text-green-700 border-2 border-green-300'
-                        : 'bg-red-100 text-red-700 border-2 border-red-300'
+                        ? 'bg-primary-50 text-primary-800 border-2 border-primary-200'
+                        : 'bg-gray-100 text-gray-700 border-2 border-gray-200'
                     }`}
                   >
                     {product.inStock ? (
@@ -198,10 +198,7 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
                         </span>
                       </span>
                     ) : (
-                      <span className="flex items-center space-x-2">
-                        <span>✗</span>
-                        <span>Нет в наличии</span>
-                      </span>
+                      <span>Под заказ</span>
                     )}
                   </div>
 

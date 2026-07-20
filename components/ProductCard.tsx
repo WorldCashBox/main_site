@@ -254,17 +254,17 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
           <div className="absolute top-4 left-4 z-10">
             <span
               className={`px-3 py-1.5 rounded-full text-xs font-bold text-white shadow-lg ${
-                product.inStock ? 'bg-green-500' : 'bg-red-500'
+                product.inStock ? 'bg-primary-600' : 'bg-primary-800'
               }`}
             >
               {product.inStock ? (
                 product.stock !== undefined && product.stock > 0 ? (
-                  `✓ В наличии (${product.stock})`
+                  `В наличии (${product.stock})`
                 ) : (
-                  '✓ В наличии'
+                  'В наличии'
                 )
               ) : (
-                '✗ Нет в наличии'
+                'Под заказ'
               )}
             </span>
           </div>
@@ -286,7 +286,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
       </div>
       
       <div className="p-6 relative z-10">
-        <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-purple-600 group-hover:to-blue-600 group-hover:bg-clip-text transition-all duration-300">
+        <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-primary-600 group-hover:to-primary-500 group-hover:bg-clip-text transition-all duration-300">
           {product.name}
         </h3>
         <p className="text-gray-600 text-sm mb-4 line-clamp-2">
@@ -311,7 +311,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
           {product.price !== undefined && (
             <motion.div
               whileHover={{ scale: 1.05 }}
-              className="text-3xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent"
+              className="text-3xl font-extrabold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent"
             >
               {product.id === 'bitrix24' ? 'От ' : ''}{product.price.toLocaleString('ru-RU')} ₽
             </motion.div>
@@ -320,17 +320,17 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
           {product.category !== 'services' && product.inStock !== undefined && (
             <div className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
               product.inStock 
-                ? 'bg-green-100 text-green-700 border border-green-300' 
-                : 'bg-red-100 text-red-700 border border-red-300'
+                ? 'bg-primary-50 text-primary-800 border border-primary-200' 
+                : 'bg-gray-100 text-gray-700 border border-gray-200'
             }`}>
               {product.inStock ? (
                 product.stock !== undefined && product.stock > 0 ? (
-                  `✓ В наличии (${product.stock})`
+                  `В наличии (${product.stock})`
                 ) : (
-                  '✓ В наличии'
+                  'В наличии'
                 )
               ) : (
-                '✗ Нет в наличии'
+                'Под заказ'
               )}
             </div>
           )}
@@ -348,7 +348,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
             >
               <motion.div
                 whileHover={{ scale: 1.5 }}
-                className="w-2 h-2 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full mr-3"
+                className="w-2 h-2 bg-gradient-to-r from-primary-500 to-primary-400 rounded-full mr-3"
               ></motion.div>
               {feature}
             </motion.div>

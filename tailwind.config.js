@@ -36,7 +36,7 @@ module.exports = {
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
-        'gradient-mesh': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        'gradient-mesh': 'linear-gradient(135deg, #65a30d 0%, #84cc16 100%)',
       },
       animation: {
         'float': 'float 6s ease-in-out infinite',

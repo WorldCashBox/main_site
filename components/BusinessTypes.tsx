@@ -97,7 +97,7 @@ export default function BusinessTypes() {
               viewport={{ once: true }}
               transition={{ delay: index * 0.15 }}
               whileHover={{ y: -15, scale: 1.02 }}
-              className="group relative bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-500 p-8 border-2 border-transparent hover:border-purple-200 overflow-hidden"
+              className="group relative bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-500 p-8 border-2 border-transparent hover:border-primary-200 overflow-hidden"
             >
               {/* Градиентный фон при наведении */}
               <div className="absolute inset-0 bg-gradient-to-br from-primary-50/50 to-primary-100/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>

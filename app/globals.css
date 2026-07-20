@@ -206,18 +206,18 @@ section {
   }
   
   .gradient-text {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #65a30d 0%, #84cc16 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
   
   .gradient-primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #65a30d 0%, #84cc16 100%);
   }
   
   .gradient-primary-light {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    background: linear-gradient(135deg, #65a30d 0%, #84cc16 50%, #a3e635 100%);
   }
   
   .shimmer {
@@ -254,11 +254,11 @@ section {
   }
   
   .glow {
-    box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+    box-shadow: 0 0 20px rgba(132, 204, 22, 0.5);
   }
   
   .glow-hover:hover {
-    box-shadow: 0 0 30px rgba(102, 126, 234, 0.7);
+    box-shadow: 0 0 30px rgba(132, 204, 22, 0.7);
     transform: translateY(-5px);
     transition: all 0.3s ease;
   }
@@ -288,14 +288,14 @@ section {
 
 /* Градиентный фон для секций */
 .gradient-bg {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #65a30d 0%, #84cc16 100%);
 }
 
 .gradient-bg-light {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, #a3e635 0%, #84cc16 100%);
 }
 
 .gradient-bg-blue {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(135deg, #4d7c0f 0%, #84cc16 100%);
 }
 
