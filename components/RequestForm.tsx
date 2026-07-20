@@ -7,7 +7,7 @@ import { Product } from '@/data/products'
 import { submitToSBIS } from '@/lib/sbis'
 import { formatPhoneNumber, getPhoneDigits } from '@/lib/phoneMask'
 import { findCompanyByINN, validateINN, extractINN } from '@/lib/companySearch'
-import { METRIKA_GOALS, reachMetrikaGoal } from '@/lib/yandex-metrika'
+import { METRIKA_GOALS, reachMetrikaGoal, trackPurchase } from '@/lib/yandex-metrika'
 
 interface AssistantData {
   name?: string
@@ -31,9 +31,10 @@ interface RequestFormProps {
   onClose: () => void
   businessType?: string
   assistantData?: AssistantData
+  onSuccess?: () => void
 }
 
-export default function RequestForm({ product, cartItems, onClose, businessType, assistantData }: RequestFormProps) {
+export default function RequestForm({ product, cartItems, onClose, businessType, assistantData, onSuccess }: RequestFormProps) {
   // Формируем список товаров для заявки
   const getProductsList = () => {
     if (cartItems && cartItems.length > 0) {
@@ -162,9 +163,17 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
       }
       
       setIsSuccess(true)
+      onSuccess?.()
+      const orderId = `lead-${Date.now()}`
+      if (cartItems && cartItems.length > 0) {
+        trackPurchase(cartItems, orderId)
+      } else if (product) {
+        trackPurchase([{ product, quantity: 1 }], orderId)
+      }
       reachMetrikaGoal(METRIKA_GOALS.LEAD_FORM, {
         product: formData.product || undefined,
         businessType: formData.businessType || undefined,
+        order_id: orderId,
       })
       setTimeout(() => {
         onClose()

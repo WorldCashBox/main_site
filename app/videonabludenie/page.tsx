@@ -7,7 +7,6 @@ import { Product } from '@/data/products'
 import ProductCard from '@/components/ProductCard'
 import RequestForm from '@/components/RequestForm'
 import CatalogOrderPanel from '@/components/catalog/CatalogOrderPanel'
-import { getPhoneDigits } from '@/lib/phoneMask'
 
 const categories = [
   { id: 'all', name: 'Все', icon: Camera },
@@ -25,11 +24,6 @@ export default function VideoSurveillancePage() {
   const [loading, setLoading] = useState(true)
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
-  const [orderData, setOrderData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-  })
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [showContactForm, setShowContactForm] = useState(false)
@@ -84,36 +78,6 @@ export default function VideoSurveillancePage() {
       product.description.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesCategory && matchesSearch
   })
-
-  const handleOrderSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    // Отправка заказа напрямую, без открытия ассистента
-    try {
-      const response = await fetch('/api/sbis/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: orderData.name,
-          phone: getPhoneDigits(orderData.phone), // Отправляем только цифры
-          email: orderData.email,
-          message: 'Заказ видеонаблюдения',
-          product: 'Видеонаблюдение',
-        }),
-      })
-      
-      if (response.ok) {
-        alert('Спасибо за заказ! Наш менеджер свяжется с вами в ближайшее время.')
-        setOrderData({ name: '', email: '', phone: '' })
-      } else {
-        alert('Произошла ошибка при отправке заказа. Пожалуйста, попробуйте позже или свяжитесь с нами по телефону.')
-      }
-    } catch (error) {
-      console.error('Ошибка отправки заказа:', error)
-      alert('Произошла ошибка при отправке заказа. Пожалуйста, попробуйте позже или свяжитесь с нами по телефону.')
-    }
-  }
 
   return (
     <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
@@ -217,12 +181,7 @@ export default function VideoSurveillancePage() {
         </div>
       </section>
 
-      <CatalogOrderPanel
-        orderData={orderData}
-        onOrderDataChange={setOrderData}
-        onSubmit={handleOrderSubmit}
-        headingLevel="h3"
-      />
+      <CatalogOrderPanel />
 
       {/* CTA Section */}
       <section className="container mx-auto px-4 py-20">

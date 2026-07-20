@@ -1,9 +1,17 @@
 'use client'
 
-import { createContext, useContext, useState, ReactNode, useCallback } from 'react'
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  ReactNode,
+} from 'react'
 import { Product } from '@/data/products'
+import { trackAddToCart, trackRemoveFromCart, trackCartOpen } from '@/lib/yandex-metrika'
 
-interface CartItem {
+export interface CartItem {
   product: Product
   quantity: number
 }
@@ -24,37 +32,75 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
 
+const CART_STORAGE_KEY = 'wcb-cart'
+
+function readStoredCart(): CartItem[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (item): item is CartItem =>
+        Boolean(item?.product?.id) && typeof item.quantity === 'number' && item.quantity > 0
+    )
+  } catch {
+    return []
+  }
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [isOpen, setIsOpen] = useState(false)
+  const [hydrated, setHydrated] = useState(false)
+
+  useEffect(() => {
+    setItems(readStoredCart())
+    setHydrated(true)
+  }, [])
+
+  useEffect(() => {
+    if (!hydrated) return
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+    } catch {
+      // ignore quota / private mode errors
+    }
+  }, [items, hydrated])
 
   const addToCart = useCallback((product: Product, quantity: number = 1, onAdd?: (message: string) => void) => {
     setItems((prevItems) => {
       const existingItem = prevItems.find((item) => item.product.id === product.id)
-      let updatedItems: CartItem[]
-      
+
       if (existingItem) {
-        updatedItems = prevItems.map((item) =>
+        trackAddToCart(product, quantity)
+        if (onAdd) {
+          onAdd(`Товар "${product.name}" добавлен в корзину (всего: ${existingItem.quantity + quantity})`)
+        }
+        return prevItems.map((item) =>
           item.product.id === product.id
             ? { ...item, quantity: item.quantity + quantity }
             : item
         )
-        if (onAdd) {
-          onAdd(`Товар "${product.name}" добавлен в корзину (всего: ${existingItem.quantity + quantity})`)
-        }
-      } else {
-        updatedItems = [...prevItems, { product, quantity }]
-        if (onAdd) {
-          onAdd(`Товар "${product.name}" добавлен в корзину`)
-        }
       }
-      
-      return updatedItems
+
+      trackAddToCart(product, quantity)
+      if (onAdd) {
+        onAdd(`Товар "${product.name}" добавлен в корзину`)
+      }
+      return [...prevItems, { product, quantity }]
     })
   }, [])
 
   const removeFromCart = (productId: string) => {
-    setItems((prevItems) => prevItems.filter((item) => item.product.id !== productId))
+    setItems((prevItems) => {
+      const removed = prevItems.find((item) => item.product.id === productId)
+      if (removed) {
+        trackRemoveFromCart(removed.product, removed.quantity)
+      }
+      return prevItems.filter((item) => item.product.id !== productId)
+    })
   }
 
   const updateQuantity = (productId: string, quantity: number) => {
@@ -62,7 +108,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeFromCart(productId)
       return
     }
-    
+
     setItems((prevItems) =>
       prevItems.map((item) =>
         item.product.id === productId ? { ...item, quantity } : item
@@ -75,15 +121,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0)
-  
+
   const totalPrice = items.reduce((sum, item) => {
     const price = item.product.price || 0
     return sum + price * item.quantity
   }, 0)
 
-  const openCart = () => setIsOpen(true)
+  const openCart = () => {
+    setIsOpen(true)
+    trackCartOpen()
+  }
   const closeCart = () => setIsOpen(false)
-  const toggleCart = () => setIsOpen(!isOpen)
+  const toggleCart = () => {
+    setIsOpen((prev) => {
+      if (!prev) trackCartOpen()
+      return !prev
+    })
+  }
 
   return (
     <CartContext.Provider
@@ -113,4 +167,3 @@ export function useCart() {
   }
   return context
 }
-

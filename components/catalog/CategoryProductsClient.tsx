@@ -11,7 +11,6 @@ import CatalogOrderPanel from '@/components/catalog/CatalogOrderPanel'
 import { Product } from '@/data/products'
 import { CatalogPageConfig } from '@/lib/catalog-pages'
 import { getGeoDefinition } from '@/lib/seo/geo-definitions'
-import { getPhoneDigits } from '@/lib/phoneMask'
 
 type CategoryProductsClientProps = {
   config: CatalogPageConfig
@@ -23,7 +22,6 @@ export default function CategoryProductsClient({
   initialProducts,
 }: CategoryProductsClientProps) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [orderData, setOrderData] = useState({ name: '', email: '', phone: '' })
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [showForm, setShowForm] = useState(false)
 
@@ -35,37 +33,6 @@ export default function CategoryProductsClient({
       product.description.toLowerCase().includes(query)
     )
   })
-
-  const handleOrderSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    try {
-      const response = await fetch('/api/sbis/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: orderData.name,
-          phone: getPhoneDigits(orderData.phone),
-          email: orderData.email,
-          message: config.orderMessage,
-          product: config.orderProduct,
-        }),
-      })
-
-      if (response.ok) {
-        alert('Спасибо за заказ! Наш менеджер свяжется с вами в ближайшее время.')
-        setOrderData({ name: '', email: '', phone: '' })
-      } else {
-        alert(
-          'Произошла ошибка при отправке заказа. Пожалуйста, попробуйте позже или свяжитесь с нами по телефону.'
-        )
-      }
-    } catch (error) {
-      console.error('Ошибка отправки заказа:', error)
-      alert(
-        'Произошла ошибка при отправке заказа. Пожалуйста, попробуйте позже или свяжитесь с нами по телефону.'
-      )
-    }
-  }
 
   const geo = config.geoRouteKey ? getGeoDefinition(config.geoRouteKey) : undefined
 
@@ -140,11 +107,7 @@ export default function CategoryProductsClient({
         )}
       </section>
 
-      <CatalogOrderPanel
-        orderData={orderData}
-        onOrderDataChange={setOrderData}
-        onSubmit={handleOrderSubmit}
-      />
+      <CatalogOrderPanel />
 
       {showForm && selectedProduct && (
         <RequestForm

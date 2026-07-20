@@ -1,16 +1,21 @@
 'use client'
 
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, ShoppingCart, Plus, Minus, Trash2 } from 'lucide-react'
-import { useCart } from '@/contexts/CartContext'
+import { useCart, CartItem } from '@/contexts/CartContext'
 import RequestForm from './RequestForm'
-import { useState } from 'react'
+import { trackOrderStart } from '@/lib/yandex-metrika'
 
 export default function Cart() {
-  const { items, removeFromCart, updateQuantity, totalItems, totalPrice, isOpen, closeCart, clearCart } = useCart()
+  const { items, removeFromCart, updateQuantity, totalItems, totalPrice, isOpen, closeCart, clearCart } =
+    useCart()
   const [showOrderForm, setShowOrderForm] = useState(false)
+  const [orderItems, setOrderItems] = useState<CartItem[]>([])
 
   const handleOrder = () => {
+    trackOrderStart(items)
+    setOrderItems(items.map((item) => ({ ...item, product: { ...item.product } })))
     setShowOrderForm(true)
     closeCart()
   }
@@ -26,7 +31,6 @@ export default function Cart() {
               exit={{ opacity: 0, y: 100 }}
               className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             >
-              {/* Header */}
               <div className="flex items-center justify-between p-6 border-b">
                 <div className="flex items-center space-x-3">
                   <ShoppingCart className="w-6 h-6 text-primary-600" />
@@ -37,17 +41,20 @@ export default function Cart() {
                 <button
                   onClick={closeCart}
                   className="text-gray-400 hover:text-gray-600 transition"
+                  aria-label="Закрыть корзину"
                 >
                   <X className="w-6 h-6" />
                 </button>
               </div>
 
-              {/* Items */}
               <div className="flex-1 overflow-y-auto p-6">
                 {items.length === 0 ? (
                   <div className="text-center py-12">
                     <ShoppingCart className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                     <p className="text-gray-500 text-lg">Корзина пуста</p>
+                    <p className="text-sm text-gray-400 mt-2">
+                      Добавьте товары из каталога, чтобы оформить заказ
+                    </p>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -71,14 +78,12 @@ export default function Cart() {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold text-gray-900 truncate">
-                            {item.product.name}
-                          </h3>
-                          <p className="text-sm text-gray-500 line-clamp-1">
-                            {item.product.description}
-                          </p>
+                          <h3 className="font-semibold text-gray-900 truncate">{item.product.name}</h3>
+                          <p className="text-sm text-gray-500 line-clamp-1">{item.product.description}</p>
                           <p className="text-lg font-bold text-primary-600 mt-1">
-                            {item.product.price ? `${(item.product.price * item.quantity).toLocaleString('ru-RU')} ₽` : 'Цена по запросу'}
+                            {item.product.price
+                              ? `${(item.product.price * item.quantity).toLocaleString('ru-RU')} ₽`
+                              : 'Цена по запросу'}
                           </p>
                         </div>
 
@@ -86,21 +91,24 @@ export default function Cart() {
                           <button
                             onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
                             className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 hover:bg-gray-300 transition"
+                            aria-label="Уменьшить количество"
                           >
                             <Minus className="w-4 h-4" />
                           </button>
-                          <span className="w-10 text-center font-semibold">
+                          <span className="w-10 text-center font-semibold tabular-nums">
                             {item.quantity}
                           </span>
                           <button
                             onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
                             className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 hover:bg-gray-300 transition"
+                            aria-label="Увеличить количество"
                           >
                             <Plus className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => removeFromCart(item.product.id)}
                             className="w-8 h-8 flex items-center justify-center rounded-lg bg-red-100 hover:bg-red-200 text-red-600 transition ml-2"
+                            aria-label="Удалить товар"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -111,12 +119,11 @@ export default function Cart() {
                 )}
               </div>
 
-              {/* Footer */}
               {items.length > 0 && (
                 <div className="border-t p-6 space-y-4">
                   <div className="flex items-center justify-between text-xl font-bold">
                     <span>Итого:</span>
-                    <span className="text-primary-600">
+                    <span className="text-primary-600 tabular-nums">
                       {totalPrice.toLocaleString('ru-RU')} ₽
                     </span>
                   </div>
@@ -143,9 +150,12 @@ export default function Cart() {
 
       {showOrderForm && (
         <RequestForm
-          cartItems={items}
+          cartItems={orderItems}
           onClose={() => {
             setShowOrderForm(false)
+            setOrderItems([])
+          }}
+          onSuccess={() => {
             clearCart()
           }}
         />
@@ -153,4 +163,3 @@ export default function Cart() {
     </>
   )
 }
-
