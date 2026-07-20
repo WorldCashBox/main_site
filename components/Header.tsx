@@ -56,7 +56,7 @@ export default function Header() {
   }
 
   return (
-    <header className="bg-white shadow-md sticky top-0 overflow-x-clip" style={{ zIndex: 1000, position: 'sticky' }}>
+    <header className="bg-white shadow-md sticky top-0 overflow-x-clip md:overflow-visible" style={{ zIndex: 1000, position: 'sticky' }}>
       <div className="container mx-auto px-4 relative" style={{ zIndex: 1001 }}>
         <div className="flex items-center justify-between gap-2 h-16 md:h-20 min-w-0">
           <Link href="/" className="flex items-center min-w-0 shrink">
@@ -88,50 +88,63 @@ export default function Header() {
               </button>
               {isCatalogOpen && (
                 <div
-                  className="absolute top-full left-0 mt-2 bg-white rounded-lg shadow-2xl border border-gray-200"
+                  className="absolute top-full left-0 mt-2 bg-white rounded-lg shadow-2xl border border-gray-200 overflow-visible"
                   onMouseEnter={handleCatalogMouseEnter}
                   onMouseLeave={handleCatalogMouseLeave}
                   style={{
                     zIndex: 99999,
                     minWidth: '240px',
                     width: 'max-content',
-                    maxWidth: '320px',
                     padding: '0.5rem 0',
                   }}
                 >
                   <div
+                    className="relative"
                     onMouseEnter={() => setIsEquipmentFlyoutOpen(true)}
                     onMouseLeave={() => setIsEquipmentFlyoutOpen(false)}
                   >
                     <Link
                       href="/oborudovaniekatalog"
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                      className={`flex items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 whitespace-nowrap ${
+                        isEquipmentFlyoutOpen
+                          ? 'bg-primary-50 text-primary-600'
+                          : 'text-gray-700 hover:bg-primary-50 hover:text-primary-600'
+                      }`}
                       onClick={() => {
                         setIsCatalogOpen(false)
                         setIsEquipmentFlyoutOpen(false)
                       }}
                     >
                       <span>Оборудование</span>
-                      <ChevronRight
-                        className={`w-4 h-4 shrink-0 text-gray-400 transition-transform ${isEquipmentFlyoutOpen ? 'rotate-90' : ''}`}
-                        aria-hidden="true"
-                      />
+                      <ChevronRight className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
                     </Link>
                     {isEquipmentFlyoutOpen && (
-                      <div className="pb-2 border-b border-gray-100 mb-1">
-                        {EQUIPMENT_SUBCATEGORIES.map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            className="block pl-8 pr-4 py-2 text-sm text-gray-600 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150"
-                            onClick={() => {
-                              setIsCatalogOpen(false)
-                              setIsEquipmentFlyoutOpen(false)
-                            }}
-                          >
-                            {item.name}
-                          </Link>
-                        ))}
+                      <div
+                        className="absolute top-0 left-full pl-1"
+                        style={{ zIndex: 100000 }}
+                      >
+                        <div
+                          className="bg-white rounded-lg shadow-2xl border border-gray-200 py-2"
+                          style={{
+                            minWidth: '260px',
+                            maxHeight: 'min(70vh, 520px)',
+                            overflowY: 'auto',
+                          }}
+                        >
+                          {EQUIPMENT_SUBCATEGORIES.map((item) => (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
+                              onClick={() => {
+                                setIsCatalogOpen(false)
+                                setIsEquipmentFlyoutOpen(false)
+                              }}
+                            >
+                              {item.name}
+                            </Link>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
