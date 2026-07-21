@@ -168,7 +168,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
       <div 
         ref={imageContainerRef}
         onMouseMove={handleMouseMove}
-        className={`relative aspect-square bg-gradient-to-br ${categoryGradients[product.category]} flex items-center justify-center overflow-hidden`}
+        className={`relative aspect-[4/3] bg-gradient-to-br ${categoryGradients[product.category]} flex items-center justify-center overflow-hidden`}
       >
         {hasImage && currentImage && !imageError ? (
           <motion.div
@@ -220,7 +220,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
         ) : (
           // Fallback на иконку, если нет изображения или произошла ошибка загрузки
           <motion.div
-            className="text-8xl opacity-20 group-hover:opacity-30 transition-opacity duration-500 flex items-center justify-center"
+            className="text-6xl opacity-20 group-hover:opacity-30 transition-opacity duration-500 flex items-center justify-center"
             animate={isHovered ? { scale: 1.2, rotate: 5 } : { scale: 1, rotate: 0 }}
             transition={{ duration: 0.3 }}
             style={{
@@ -242,7 +242,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: isHovered ? 1 : 0 }}
-            className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/60 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-medium flex items-center space-x-2 z-10"
+            className="absolute bottom-3 left-1/2 transform -translate-x-1/2 bg-black/60 backdrop-blur-sm text-white px-2.5 py-1 rounded-full text-xs font-medium flex items-center space-x-1.5 z-10"
           >
             <RotateCw className="w-3 h-3" />
             <span>Поверните для просмотра</span>
@@ -251,9 +251,9 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
         
         {/* Бейдж наличия товара в верхней части */}
         {product.inStock !== undefined && (
-          <div className="absolute top-4 left-4 z-10">
+          <div className="absolute top-3 left-3 z-10">
             <span
-              className={`px-3 py-1.5 rounded-full text-xs font-bold text-white shadow-lg ${
+              className={`px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-lg ${
                 product.inStock ? 'bg-primary-600' : 'bg-primary-800'
               }`}
             >
@@ -271,13 +271,13 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
         )}
 
         {/* Декоративные элементы */}
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-3 right-3">
           <motion.div
             animate={isHovered ? { rotate: 360 } : { rotate: 0 }}
             transition={{ duration: 1 }}
-            className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center"
+            className="w-9 h-9 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center"
           >
-            <Sparkles className="w-6 h-6 text-white" />
+            <Sparkles className="w-4 h-4 text-white" />
           </motion.div>
         </div>
 
@@ -285,11 +285,11 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-white/50 to-transparent"></div>
       </div>
       
-      <div className="p-6 relative z-10">
-        <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-primary-600 group-hover:to-primary-500 group-hover:bg-clip-text transition-all duration-300">
+      <div className="p-4 relative z-10">
+        <h3 className="text-lg font-bold text-gray-900 mb-1.5 line-clamp-2 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-primary-600 group-hover:to-primary-500 group-hover:bg-clip-text transition-all duration-300">
           {product.name}
         </h3>
-        <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+        <p className="text-gray-600 text-sm mb-3 line-clamp-2">
           {product.id === 'bitrix24' ? (
             <>
               CRM система для управления бизнесом.{' '}
@@ -307,18 +307,18 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
           )}
         </p>
         
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-3">
           {product.price !== undefined && (
             <motion.div
               whileHover={{ scale: 1.05 }}
-              className="text-3xl font-extrabold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent"
+              className="text-2xl font-extrabold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent"
             >
               {product.id === 'bitrix24' ? 'От ' : ''}{product.price.toLocaleString('ru-RU')} ₽
             </motion.div>
           )}
           {/* Индикатор наличия товара (не показываем для услуг) */}
           {product.category !== 'services' && product.inStock !== undefined && (
-            <div className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
+            <div className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
               product.inStock 
                 ? 'bg-primary-50 text-primary-800 border border-primary-200' 
                 : 'bg-gray-100 text-gray-700 border border-gray-200'
@@ -336,7 +336,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
           )}
         </div>
 
-        <div className="space-y-2 mb-6">
+        <div className="space-y-1.5 mb-4">
           {product.features.slice(0, 2).map((feature, index) => (
             <motion.div
               key={index}
@@ -348,7 +348,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
             >
               <motion.div
                 whileHover={{ scale: 1.5 }}
-                className="w-2 h-2 bg-gradient-to-r from-primary-500 to-primary-400 rounded-full mr-3"
+                className="w-1.5 h-1.5 bg-gradient-to-r from-primary-500 to-primary-400 rounded-full mr-2.5 shrink-0"
               ></motion.div>
               {feature}
             </motion.div>
@@ -361,7 +361,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
               onClick={handleOrderClick}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="flex-1 bg-gradient-to-r from-primary-600 to-primary-500 text-white py-4 rounded-xl font-bold hover:from-primary-700 hover:to-primary-600 transition-all duration-300 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl group/btn"
+              className="flex-1 bg-gradient-to-r from-primary-600 to-primary-500 text-white py-2.5 rounded-xl font-bold hover:from-primary-700 hover:to-primary-600 transition-all duration-300 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl group/btn text-sm"
             >
               <span>Заказать</span>
               <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
@@ -371,10 +371,10 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
             onClick={handleAddToCart}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className={onSelect ? "px-4 bg-white border-2 border-primary-600 text-primary-600 py-4 rounded-xl font-bold hover:bg-primary-50 transition-all duration-300 flex items-center justify-center shadow-lg hover:shadow-xl group/btn" : "w-full bg-gradient-to-r from-primary-600 to-primary-500 text-white py-4 rounded-xl font-bold hover:from-primary-700 hover:to-primary-600 transition-all duration-300 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl group/btn"}
+            className={onSelect ? "px-3 bg-white border-2 border-primary-600 text-primary-600 py-2.5 rounded-xl font-bold hover:bg-primary-50 transition-all duration-300 flex items-center justify-center shadow-lg hover:shadow-xl group/btn" : "w-full bg-gradient-to-r from-primary-600 to-primary-500 text-white py-2.5 rounded-xl font-bold hover:from-primary-700 hover:to-primary-600 transition-all duration-300 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl group/btn text-sm"}
             title="Добавить в корзину"
           >
-            <ShoppingCart className="w-5 h-5 group-hover/btn:rotate-12 transition-transform" />
+            <ShoppingCart className="w-4 h-4 group-hover/btn:rotate-12 transition-transform" />
             {!onSelect && <span>В корзину</span>}
           </motion.button>
         </div>
