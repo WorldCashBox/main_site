@@ -73,6 +73,16 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
                 {article.title}
               </h1>
               <p className="text-xl text-gray-600">{article.description}</p>
+              {article.coverImage?.src && (
+                <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-gray-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={article.coverImage.src}
+                    alt={article.coverImage.alt || article.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
               {article.keywords.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-5">
                   {article.keywords.map((keyword) => (

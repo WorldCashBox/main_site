@@ -44,10 +44,16 @@ export function buildArticleMetadata(article: {
   slug: string
   publishedAt: string
   updatedAt: string
+  coverImage?: { src: string; alt?: string }
 }): Metadata {
   const path = `/blog/${article.slug}`
   const url = absoluteUrl(path)
-  const imageUrl = absoluteUrl(DEFAULT_OG_IMAGE)
+  const imageUrl = article.coverImage?.src?.startsWith('http')
+    ? article.coverImage.src
+    : article.coverImage?.src
+      ? absoluteUrl(article.coverImage.src)
+      : absoluteUrl(DEFAULT_OG_IMAGE)
+  const imageAlt = article.coverImage?.alt || article.title
 
   return {
     title: article.title,
@@ -62,7 +68,7 @@ export function buildArticleMetadata(article: {
       description: article.description,
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt,
-      images: [{ url: imageUrl, alt: article.title }],
+      images: [{ url: imageUrl, alt: imageAlt }],
     },
     twitter: {
       card: 'summary_large_image',

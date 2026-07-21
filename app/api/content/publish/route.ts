@@ -55,6 +55,14 @@ export async function POST(request: NextRequest) {
     keywords: article.keywords || [],
     sections: article.sections,
     faq: article.faq ?? [],
+    ...(article.coverImage?.src
+      ? {
+          coverImage: {
+            src: article.coverImage.src,
+            alt: article.coverImage.alt || article.title,
+          },
+        }
+      : {}),
   }
 
   try {

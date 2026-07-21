@@ -5,8 +5,9 @@ export const BLOG_PAGE_SIZE = 12
 export function estimateReadMinutes(sections: ArticleSection[]): number {
   const text = sections
     .map((section) => {
+      if (section.type === 'image') return section.alt || section.caption || ''
       if (Array.isArray(section.content)) return section.content.join(' ')
-      return section.content
+      return section.content || ''
     })
     .join(' ')
   const words = text.trim().split(/\s+/).filter(Boolean).length

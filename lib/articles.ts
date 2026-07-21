@@ -1,8 +1,16 @@
 import type { FaqItem } from '@/lib/seo/jsonld'
 
+export interface ArticleCoverImage {
+  src: string
+  alt?: string
+}
+
 export interface ArticleSection {
-  type: 'p' | 'h2' | 'h3' | 'ul'
-  content: string | string[]
+  type: 'p' | 'h2' | 'h3' | 'ul' | 'image'
+  content?: string | string[]
+  src?: string
+  alt?: string
+  caption?: string
 }
 
 export interface Article {
@@ -14,4 +22,5 @@ export interface Article {
   keywords: string[]
   sections: ArticleSection[]
   faq?: FaqItem[]
+  coverImage?: ArticleCoverImage
 }

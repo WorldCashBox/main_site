@@ -34,8 +34,14 @@ const nextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'hub.worldcashbox.ru',
+        port: '',
+        pathname: '/media/**',
+      },
     ],
-    domains: ['worldcashbox.ru', 'images.unsplash.com'],
+    domains: ['worldcashbox.ru', 'images.unsplash.com', 'hub.worldcashbox.ru'],
     unoptimized: false,
   },
 }

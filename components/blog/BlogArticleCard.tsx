@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Clock } from 'lucide-react'
 import ArticleTag from '@/components/blog/ArticleTag'
@@ -13,10 +14,23 @@ export default function BlogArticleCard({ article }: BlogArticleCardProps) {
   const readMinutes = estimateReadMinutes(article.sections)
   const tags = article.keywords.slice(0, 3)
   const href = `/blog/${article.slug}`
+  const cover = article.coverImage
 
   return (
     <article className="group relative flex flex-col h-full bg-white rounded-2xl border border-gray-100 shadow-lg hover:shadow-xl hover:border-primary-200 transition-all overflow-hidden">
-      <div className="h-1.5 bg-gradient-to-r from-primary-500 to-primary-600 opacity-80 group-hover:opacity-100 transition-opacity motion-reduce:transition-none" />
+      {cover?.src ? (
+        <Link href={href} className="relative block aspect-[16/9] bg-gray-100 overflow-hidden" tabIndex={-1} aria-hidden>
+          <Image
+            src={cover.src}
+            alt={cover.alt || article.title}
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            sizes="(max-width: 768px) 100vw, 33vw"
+          />
+        </Link>
+      ) : (
+        <div className="h-1.5 bg-gradient-to-r from-primary-500 to-primary-600 opacity-80 group-hover:opacity-100 transition-opacity motion-reduce:transition-none" />
+      )}
       <Link
         href={href}
         className={`flex flex-col flex-1 p-6 outline-none ${FOCUS_RING} rounded-b-2xl`}
