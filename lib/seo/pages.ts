@@ -435,8 +435,8 @@ export const PAGE_SEO: Record<string, PageSeoConfig> = {
     '/catalog/acquiring'
   ),
   'catalog/banknote': page(
-    'Детекторы и счетчики банкнот',
-    'Детекторы валют и счетчики банкнот для касс, инкассации и торговых точек.',
+    'Детекторы и счетчики банкнот WorldCashbox',
+    'Каталог детекторов валют и счётчиков банкнот WorldCashbox: подбор под кассу и инкассацию, поставка во Владивостоке и по РФ, настройка и гарантия.',
     '/catalog/banknote'
   ),
   'catalog/sistemyvyzovapersonala': page(

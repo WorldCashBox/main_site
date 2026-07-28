@@ -89,8 +89,8 @@ export const CATALOG_PAGE_CONFIG: Record<CatalogFilterSlug, CatalogPageConfig> =
   },
   banknote: {
     slug: 'banknote',
-    title: 'Детекторы и счетчики банкнот',
-    subtitle: 'Детекторы валют и счетчики банкнот для касс и инкассации',
+    title: 'Детекторы и счетчики банкнот WorldCashbox',
+    subtitle: 'Подбор и поставка детекторов валют и счётчиков банкнот для касс и инкассации — WorldCashbox, Владивосток',
     searchPlaceholder: 'Поиск детекторов и счетчиков...',
     orderMessage: 'Заказ детектора / счетчика банкнот',
     orderProduct: 'Детекторы и счетчики банкнот',
