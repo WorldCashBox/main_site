@@ -8,19 +8,19 @@ export default function Hero() {
   const { openAssistant } = useAssistant()
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden text-white">
-      {/* Фоновые изображения */}
+    <section className="relative min-h-0 md:min-h-screen flex items-center justify-center overflow-hidden text-white">
+      {/* Background: one image on mobile, two columns on desktop */}
       <div className="absolute inset-0 flex">
         <div className="flex-1 relative">
-          <img 
+          <img
             src="/images/hero/WhatsApp Image 2025-11-24 at 15.39.06 (1).jpeg"
             alt="Кассовое оборудование и POS-системы WorldCashbox"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-black/40"></div>
         </div>
-        <div className="flex-1 relative">
-          <img 
+        <div className="hidden md:block flex-1 relative">
+          <img
             src="/images/hero/WhatsApp Image 2025-11-24 at 15.39.08 (2).jpeg"
             alt="Автоматизация бизнеса — WorldCashbox Владивосток"
             className="w-full h-full object-cover"
@@ -28,12 +28,11 @@ export default function Hero() {
           <div className="absolute inset-0 bg-black/40"></div>
         </div>
       </div>
-      
-      {/* Overlay для лучшей читаемости текста */}
+
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/50"></div>
 
-      {/* Плавающие элементы */}
-      <div className="absolute inset-0 overflow-hidden">
+      {/* Particles — desktop only */}
+      <div className="absolute inset-0 overflow-hidden hidden md:block" aria-hidden="true">
         {[...Array(20)].map((_, i) => {
           const randomX = Math.random() * 100
           const randomY = Math.random() * 100
@@ -59,29 +58,28 @@ export default function Hero() {
         })}
       </div>
 
-      <div className="container mx-auto px-4 py-24 pb-32 md:py-32 relative z-10">
+      <div className="container mx-auto px-4 py-12 md:py-32 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
           className="max-w-5xl mx-auto text-center"
         >
-          {/* Бейдж */}
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2 }}
-            className="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full px-6 py-2 mb-8"
+            className="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full px-4 py-1.5 md:px-6 md:py-2 mb-4 md:mb-8"
           >
             <Sparkles className="w-4 h-4 text-yellow-300" />
-            <span className="text-sm font-semibold">Инновационные решения для бизнеса</span>
+            <span className="text-xs md:text-sm font-semibold">Инновационные решения для бизнеса</span>
           </motion.div>
 
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="text-4xl md:text-6xl lg:text-7xl font-extrabold mb-6 leading-tight"
+            className="text-3xl md:text-6xl lg:text-7xl font-extrabold mb-3 md:mb-6 leading-tight text-balance"
           >
             <span className="bg-gradient-to-r from-white via-primary-200 to-primary-300 bg-clip-text text-transparent">
               Кассовое оборудование
@@ -96,10 +94,10 @@ export default function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="text-xl md:text-2xl lg:text-3xl text-white/80 mb-12 max-w-3xl mx-auto leading-relaxed"
+            className="text-base md:text-2xl lg:text-3xl text-white/80 mb-6 md:mb-12 max-w-3xl mx-auto leading-relaxed"
           >
             Продажа и настройка во Владивостоке — от подбора до интеграции под ключ
-            <span className="block mt-2 text-lg md:text-xl text-white/60">
+            <span className="hidden md:block mt-2 text-lg md:text-xl text-white/60">
               Индивидуальный подход • Полная интеграция • Техническая поддержка
             </span>
           </motion.p>
@@ -108,13 +106,13 @@ export default function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center items-stretch sm:items-center mb-16 w-full max-w-lg sm:max-w-none mx-auto"
+            className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center items-stretch sm:items-center mb-6 md:mb-16 w-full max-w-lg sm:max-w-none mx-auto"
           >
             <motion.button
               onClick={() => openAssistant(true)}
-              whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(255,255,255,0.3)" }}
+              whileHover={{ scale: 1.05, boxShadow: '0 0 30px rgba(255,255,255,0.3)' }}
               whileTap={{ scale: 0.95 }}
-              className="group relative w-full sm:w-auto bg-white text-primary-700 px-6 sm:px-10 py-4 sm:py-5 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-3 shadow-2xl overflow-hidden"
+              className="group relative w-full sm:w-auto bg-white text-primary-700 px-6 sm:px-10 py-3.5 sm:py-5 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-3 shadow-2xl overflow-hidden"
             >
               <span className="absolute inset-0 bg-gradient-to-r from-primary-400 to-primary-500 opacity-0 group-hover:opacity-100 transition-opacity"></span>
               <span className="relative z-10 flex items-center space-x-2">
@@ -127,7 +125,7 @@ export default function Hero() {
               href="/catalog"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="group w-full sm:w-auto text-center glass border-2 border-white/30 text-white px-6 sm:px-10 py-4 sm:py-5 rounded-2xl font-bold text-base sm:text-lg hover:bg-white/20 transition-all backdrop-blur-md"
+              className="group w-full sm:w-auto text-center glass border-2 border-white/30 text-white px-6 sm:px-10 py-3.5 sm:py-5 rounded-2xl font-bold text-base sm:text-lg hover:bg-white/20 transition-all backdrop-blur-md"
             >
               Смотреть каталог
             </motion.a>
@@ -137,12 +135,12 @@ export default function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.6 }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-20"
+            className="hidden md:grid grid-cols-1 md:grid-cols-3 gap-6 mt-20"
           >
             {[
-              { text: 'Индивидуальный подбор оборудования',},
-              { text: 'Решаем все в режиме одного окна',},
-              { text: 'Настройка и интеграция под ключ'},
+              { text: 'Индивидуальный подбор оборудования' },
+              { text: 'Решаем все в режиме одного окна' },
+              { text: 'Настройка и интеграция под ключ' },
             ].map((item, index) => (
               <motion.div
                 key={index}
@@ -162,12 +160,12 @@ export default function Hero() {
         </motion.div>
       </div>
 
-      {/* Скролл индикатор */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1 }}
-        className="absolute bottom-10 left-1/2 transform -translate-x-1/2"
+        className="hidden md:block absolute bottom-10 left-1/2 transform -translate-x-1/2"
+        aria-hidden="true"
       >
         <motion.div
           animate={{ y: [0, 10, 0] }}
@@ -184,4 +182,3 @@ export default function Hero() {
     </section>
   )
 }
-

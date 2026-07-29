@@ -550,12 +550,12 @@ export default function BusinessAssistant() {
 
   return (
     <>
-      {/* Floating Button — compact on mobile to avoid covering hero CTAs */}
+      {/* Floating Button — desktop only; mobile uses bottom bar «Связаться» */}
       {!isOpen && (
         <motion.div
           initial={{ scale: 0, rotate: -180 }}
           animate={{ scale: 1, rotate: 0 }}
-          className="fixed bottom-4 right-4 z-50 md:bottom-8 md:right-8"
+          className="hidden md:block fixed bottom-8 right-8 z-50"
         >
           <motion.div
             whileHover={{ scale: 1.05 }}
@@ -565,7 +565,7 @@ export default function BusinessAssistant() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.3 }}
-              className="hidden md:block bg-white text-primary-600 px-4 py-2 rounded-lg shadow-lg border-2 border-primary-200 font-bold text-sm"
+              className="bg-white text-primary-600 px-4 py-2 rounded-lg shadow-lg border-2 border-primary-200 font-bold text-sm"
             >
               Ассистент
             </motion.div>
@@ -575,14 +575,14 @@ export default function BusinessAssistant() {
               whileHover={{ scale: 1.1, rotate: 5 }}
               whileTap={{ scale: 0.9 }}
               onClick={() => openAssistant(false)}
-              className="relative min-h-12 min-w-12 bg-gradient-to-r from-primary-500 to-primary-600 text-white p-3.5 md:p-5 rounded-full shadow-2xl hover:shadow-primary-500/50 transition-all group"
+              className="relative min-h-12 min-w-12 bg-gradient-to-r from-primary-500 to-primary-600 text-white p-5 rounded-full shadow-2xl hover:shadow-primary-500/50 transition-all group"
             >
               <motion.div
                 animate={{ scale: [1, 1.2, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
                 className="absolute inset-0 bg-primary-400 rounded-full opacity-50 blur-xl pointer-events-none"
               />
-              <Sparkles className="w-6 h-6 md:w-7 md:h-7 relative z-10 group-hover:rotate-12 transition-transform" />
+              <Sparkles className="w-7 h-7 relative z-10 group-hover:rotate-12 transition-transform" />
               <motion.span
                 animate={{ opacity: [0.5, 1, 0.5] }}
                 transition={{ duration: 2, repeat: Infinity }}
@@ -601,7 +601,7 @@ export default function BusinessAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="fixed inset-x-3 bottom-3 top-auto max-h-[min(700px,calc(100dvh-1.5rem))] md:inset-x-auto md:bottom-8 md:right-8 md:w-[500px] md:max-w-[calc(100vw-4rem)] md:max-h-[700px] bg-white rounded-3xl shadow-2xl z-50 flex flex-col border-2 border-primary-100 assistant-container"
+            className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] top-auto max-h-[min(700px,calc(100dvh-5.5rem))] md:inset-x-auto md:bottom-8 md:right-8 md:w-[500px] md:max-w-[calc(100vw-4rem)] md:max-h-[700px] bg-white rounded-3xl shadow-2xl z-[70] flex flex-col border-2 border-primary-100 assistant-container"
             style={{ 
               overflowX: 'hidden', 
               overflowY: 'hidden', 

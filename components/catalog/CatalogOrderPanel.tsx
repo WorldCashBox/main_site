@@ -16,7 +16,7 @@ export default function CatalogOrderPanel() {
       onClick={openCart}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.96 }}
-      className="fixed bottom-4 left-4 z-40 flex items-center justify-center gap-2 min-h-12 min-w-12 rounded-full bg-primary-600 p-3 text-white font-semibold shadow-2xl hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 md:bottom-8 md:left-8 md:min-w-0 md:px-5 md:py-3"
+      className="hidden md:flex fixed bottom-8 left-8 z-40 items-center justify-center gap-2 min-h-12 rounded-full bg-primary-600 px-5 py-3 text-white font-semibold shadow-2xl hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
       aria-label={
         totalItems > 0
           ? `Открыть корзину, ${totalItems} товаров`
@@ -31,7 +31,7 @@ export default function CatalogOrderPanel() {
           </span>
         )}
       </span>
-      <span className="hidden md:inline">{totalItems > 0 ? 'Оформить заказ' : 'Корзина'}</span>
+      <span>{totalItems > 0 ? 'Оформить заказ' : 'Корзина'}</span>
     </motion.button>
   )
 }

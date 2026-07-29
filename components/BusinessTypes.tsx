@@ -57,7 +57,7 @@ export default function BusinessTypes() {
   }
 
   return (
-    <section className="py-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30 relative overflow-hidden">
+    <section className="py-10 md:py-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30 relative overflow-hidden">
       {/* Декоративные элементы */}
       <div className="absolute top-20 right-10 w-72 h-72 bg-primary-300 rounded-full mix-blend-multiply filter blur-3xl opacity-10"></div>
       <div className="absolute bottom-20 left-10 w-72 h-72 bg-primary-400 rounded-full mix-blend-multiply filter blur-3xl opacity-10"></div>

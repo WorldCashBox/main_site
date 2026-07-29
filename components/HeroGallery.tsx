@@ -16,9 +16,26 @@ const galleryAltTexts = [
 
 export default function HeroGallery() {
   return (
-    <section className="py-16 bg-gradient-to-br from-gray-50 to-white">
+    <section className="py-8 md:py-16 bg-gradient-to-br from-gray-50 to-white">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Mobile: horizontal strip */}
+        <div className="md:hidden flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory -mx-4 px-4">
+          {images.map((src, index) => (
+            <div
+              key={index}
+              className="relative w-[72%] max-w-xs shrink-0 aspect-[4/3] rounded-2xl overflow-hidden shadow-lg snap-center"
+            >
+              <img
+                src={src}
+                alt={galleryAltTexts[index] || `WorldCashbox — фото ${index + 1}`}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop: 3-column grid */}
+        <div className="hidden md:grid grid-cols-3 gap-6">
           {images.map((src, index) => (
             <motion.div
               key={index}

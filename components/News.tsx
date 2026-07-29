@@ -47,7 +47,7 @@ export default function News() {
   ]
 
   return (
-    <section className="py-20 bg-gradient-to-br from-white via-primary-50/20 to-primary-100/20 relative overflow-hidden">
+    <section className="py-10 md:py-20 bg-gradient-to-br from-white via-primary-50/20 to-primary-100/20 relative overflow-hidden">
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary-200 rounded-full mix-blend-multiply filter blur-3xl opacity-10"></div>
       <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-primary-300 rounded-full mix-blend-multiply filter blur-3xl opacity-10"></div>
 

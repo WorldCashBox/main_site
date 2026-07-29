@@ -8,6 +8,7 @@ import { CartProvider } from '@/contexts/CartContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import AssistantWrapper from '@/components/AssistantWrapper'
 import Cart from '@/components/Cart'
+import MobileBottomBar from '@/components/mobile/MobileBottomBar'
 import YandexMetrika from '@/components/analytics/YandexMetrika'
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics'
 import JsonLd from '@/components/seo/JsonLd'
@@ -39,8 +40,9 @@ export default function RootLayout({
           <ToastProvider>
             <CartProvider>
               <Header />
-              <main>{children}</main>
+              <main className="pb-20 md:pb-0">{children}</main>
               <Footer />
+              <MobileBottomBar />
               <AssistantWrapper />
               <Cart />
             </CartProvider>

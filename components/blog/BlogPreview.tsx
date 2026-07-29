@@ -9,7 +9,7 @@ export default async function BlogPreview() {
   if (articles.length === 0) return null
 
   return (
-    <section className="py-20 bg-white relative overflow-hidden">
+    <section className="py-10 md:py-20 bg-white relative overflow-hidden">
       <div className="absolute top-0 right-0 w-72 h-72 bg-primary-100 rounded-full blur-3xl opacity-40 -translate-y-1/2 translate-x-1/3" />
       <div className="container mx-auto px-4 relative z-10">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
