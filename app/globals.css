@@ -219,11 +219,18 @@ section {
   z-index: 1;
 }
 
-/* Исправление ширины окна ассистента */
+/* Окно ассистента: на мобиле — почти во всю ширину, на desktop — 500px */
 .assistant-container {
   box-sizing: border-box !important;
-  width: 500px !important;
-  max-width: calc(100vw - 4rem) !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+@media (min-width: 768px) {
+  .assistant-container {
+    width: 500px !important;
+    max-width: calc(100vw - 4rem) !important;
+  }
 }
 
 .assistant-container * {

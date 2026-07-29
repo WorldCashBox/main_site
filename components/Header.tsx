@@ -269,7 +269,7 @@ export default function Header() {
             <button
               onClick={toggleCart}
               aria-label={totalItems > 0 ? `Корзина, ${totalItems} товаров` : 'Корзина'}
-              className="relative bg-white border-2 border-primary-600 text-primary-600 px-2.5 py-2 md:px-4 rounded-lg hover:bg-primary-50 active:scale-[0.96] transition font-semibold flex items-center justify-center"
+              className="relative min-h-11 min-w-11 bg-white border-2 border-primary-600 text-primary-600 p-2.5 md:min-h-0 md:min-w-0 md:px-4 md:py-2 rounded-lg hover:bg-primary-50 active:scale-[0.96] transition font-semibold flex items-center justify-center"
             >
               <ShoppingCart className="w-5 h-5" />
               {totalItems > 0 && (
@@ -282,13 +282,13 @@ export default function Header() {
             <button
               onClick={() => openAssistant(true)}
               aria-label="Связаться с нами"
-              className="bg-primary-600 text-white p-2.5 md:px-6 md:py-2 rounded-lg hover:bg-primary-700 active:scale-[0.96] transition font-semibold flex items-center justify-center"
+              className="min-h-11 min-w-11 bg-primary-600 text-white p-2.5 md:min-h-0 md:min-w-0 md:px-6 md:py-2 rounded-lg hover:bg-primary-700 active:scale-[0.96] transition font-semibold flex items-center justify-center"
             >
               <MessageCircle className="w-5 h-5 md:hidden" />
               <span className="hidden md:inline">Связаться</span>
             </button>
             <button
-              className="md:hidden shrink-0 p-2.5 -mr-1 text-gray-700 hover:text-primary-600 hover:bg-gray-100 rounded-lg active:scale-[0.96] transition"
+              className="md:hidden shrink-0 min-h-11 min-w-11 p-2.5 -mr-1 text-gray-700 hover:text-primary-600 hover:bg-gray-100 rounded-lg active:scale-[0.96] transition flex items-center justify-center"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
               aria-expanded={isMenuOpen}

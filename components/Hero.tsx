@@ -59,7 +59,7 @@ export default function Hero() {
         })}
       </div>
 
-      <div className="container mx-auto px-4 py-24 md:py-32 relative z-10">
+      <div className="container mx-auto px-4 py-24 pb-32 md:py-32 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -108,26 +108,26 @@ export default function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16"
+            className="flex flex-col sm:flex-row gap-4 justify-center items-stretch sm:items-center mb-16 w-full max-w-lg sm:max-w-none mx-auto"
           >
             <motion.button
               onClick={() => openAssistant(true)}
               whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(255,255,255,0.3)" }}
               whileTap={{ scale: 0.95 }}
-              className="group relative bg-white text-primary-700 px-10 py-5 rounded-2xl font-bold text-lg flex items-center space-x-3 shadow-2xl overflow-hidden"
+              className="group relative w-full sm:w-auto bg-white text-primary-700 px-6 sm:px-10 py-4 sm:py-5 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-3 shadow-2xl overflow-hidden"
             >
               <span className="absolute inset-0 bg-gradient-to-r from-primary-400 to-primary-500 opacity-0 group-hover:opacity-100 transition-opacity"></span>
               <span className="relative z-10 flex items-center space-x-2">
-                <Zap className="w-5 h-5" />
+                <Zap className="w-5 h-5 shrink-0" />
                 <span>Получить консультацию</span>
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight className="w-5 h-5 shrink-0" />
               </span>
             </motion.button>
             <motion.a
               href="/catalog"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="group glass border-2 border-white/30 text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-white/20 transition-all backdrop-blur-md"
+              className="group w-full sm:w-auto text-center glass border-2 border-white/30 text-white px-6 sm:px-10 py-4 sm:py-5 rounded-2xl font-bold text-base sm:text-lg hover:bg-white/20 transition-all backdrop-blur-md"
             >
               Смотреть каталог
             </motion.a>
