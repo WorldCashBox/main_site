@@ -104,10 +104,10 @@ export default function ProductsCatalog({
             />
           </div>
 
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="flex gap-2 overflow-x-auto pb-1 justify-start md:flex-wrap md:justify-center md:overflow-visible md:gap-3 -mx-1 px-1">
             <button
               onClick={() => setSelectedCategory('all')}
-              className={`px-6 py-2 rounded-lg font-semibold transition ${
+              className={`shrink-0 px-5 py-2.5 md:px-6 md:py-2 rounded-lg font-semibold transition ${
                 selectedCategory === 'all'
                   ? 'bg-primary-600 text-white'
                   : 'bg-white text-gray-700 hover:bg-gray-100'
@@ -119,7 +119,7 @@ export default function ProductsCatalog({
               <button
                 key={category.id}
                 onClick={() => setSelectedCategory(category.id)}
-                className={`px-6 py-2 rounded-lg font-semibold transition flex items-center space-x-2 ${
+                className={`shrink-0 px-5 py-2.5 md:px-6 md:py-2 rounded-lg font-semibold transition flex items-center space-x-2 ${
                   selectedCategory === category.id
                     ? 'bg-primary-600 text-white'
                     : 'bg-white text-gray-700 hover:bg-gray-100'
@@ -136,12 +136,42 @@ export default function ProductsCatalog({
           )}
         </div>
 
-        {/* Products Grid */}
+        {/* Products: horizontal scroll on home (mobile), grid on md+ / full catalog */}
         {loading ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600 mx-auto"></div>
             <p className="mt-4 text-gray-600">Загрузка товаров...</p>
           </div>
+        ) : !showAll ? (
+          <>
+            <div className="md:hidden -mx-4 px-4">
+              <div
+                className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+              >
+                {displayedProducts.map((product) => (
+                  <div
+                    key={product.id}
+                    className="w-[78%] max-w-[300px] shrink-0 snap-center"
+                  >
+                    <ProductCard
+                      product={product}
+                      onSelect={() => handleProductSelect(product)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
+              {displayedProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onSelect={() => handleProductSelect(product)}
+                />
+              ))}
+            </div>
+          </>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
             {displayedProducts.map((product) => (
@@ -154,13 +184,13 @@ export default function ProductsCatalog({
           </div>
         )}
 
-        {/* Кнопка открыть каталог - только на главной странице */}
+        {/* Category chips: also scrollable on home mobile */}
         {!showAll && filteredProducts.length > 8 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-center mt-12"
+            className="text-center mt-8 md:mt-12"
           >
             <Link
               href="/catalog"
