@@ -79,6 +79,16 @@ body {
   max-width: 100%;
 }
 
+/* Горизонтальная карусель на главной: глобальный max-width:100% ломает flex-слайды */
+.home-catalog-carousel,
+.home-catalog-carousel * {
+  max-width: none;
+}
+
+.home-catalog-carousel-item {
+  max-width: min(280px, 82vw);
+}
+
 /* УБИРАЕМ ВСЕ МАЛЕНЬКИЕ СКРОЛЛЫ, ОСТАВЛЯЕМ ТОЛЬКО БОЛЬШОЙ */
 .assistant-container {
   overflow: hidden !important;

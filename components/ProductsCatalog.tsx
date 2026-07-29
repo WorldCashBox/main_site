@@ -62,17 +62,20 @@ export default function ProductsCatalog({
   }
 
   return (
-    <section id="catalog" className="py-10 md:py-20 bg-gradient-to-br from-gray-50 via-primary-50 to-primary-100 relative overflow-hidden">
+    <section id="catalog" className="py-10 md:py-20 bg-gradient-to-br from-gray-50 via-primary-50 to-primary-100 relative overflow-x-clip">
       {/* Декоративные элементы */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-primary-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-primary-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute top-0 left-0 w-96 h-96 bg-primary-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-primary-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+      </div>
       
-      <div className="container mx-auto px-4 relative z-10">
+      <div className="relative z-10">
+        <div className="container mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-12"
+          className="text-center mb-8 md:mb-12"
         >
           <motion.div
             initial={{ scale: 0 }}
@@ -104,7 +107,7 @@ export default function ProductsCatalog({
             />
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1 justify-start md:flex-wrap md:justify-center md:overflow-visible md:gap-3 -mx-1 px-1">
+          <div className="flex gap-2 overflow-x-auto pb-1 justify-start md:flex-wrap md:justify-center md:overflow-visible md:gap-3">
             <button
               onClick={() => setSelectedCategory('all')}
               className={`shrink-0 px-5 py-2.5 md:px-6 md:py-2 rounded-lg font-semibold transition ${
@@ -135,24 +138,25 @@ export default function ProductsCatalog({
             <EquipmentSubcategoryGrid className="max-w-5xl mx-auto" />
           )}
         </div>
+        </div>
 
         {/* Products: horizontal scroll on home (mobile), grid on md+ / full catalog */}
         {loading ? (
-          <div className="text-center py-12">
+          <div className="container mx-auto px-4 text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600 mx-auto"></div>
             <p className="mt-4 text-gray-600">Загрузка товаров...</p>
           </div>
         ) : !showAll ? (
           <>
-            <div className="md:hidden -mx-4 px-4">
+            <div className="md:hidden">
               <div
-                className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth"
+                className="home-catalog-carousel flex gap-3 overflow-x-auto px-4 pb-4 snap-x snap-mandatory scroll-smooth"
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
                 {displayedProducts.map((product) => (
                   <div
                     key={product.id}
-                    className="w-[78%] max-w-[300px] shrink-0 snap-center"
+                    className="home-catalog-carousel-item w-[min(280px,82vw)] shrink-0 snap-start"
                   >
                     <ProductCard
                       product={product}
@@ -160,9 +164,11 @@ export default function ProductsCatalog({
                     />
                   </div>
                 ))}
+                {/* End spacer so the last card isn't clipped at the edge */}
+                <div className="w-1 shrink-0" aria-hidden="true" />
               </div>
             </div>
-            <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
+            <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto px-4">
               {displayedProducts.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -173,18 +179,21 @@ export default function ProductsCatalog({
             </div>
           </>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
-            {displayedProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onSelect={() => handleProductSelect(product)}
-              />
-            ))}
+          <div className="container mx-auto px-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
+              {displayedProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onSelect={() => handleProductSelect(product)}
+                />
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Category chips: also scrollable on home mobile */}
+        <div className="container mx-auto px-4">
+        {/* Open full catalog — home only */}
         {!showAll && filteredProducts.length > 8 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -206,6 +215,7 @@ export default function ProductsCatalog({
             <p className="text-gray-500 text-lg">Товары не найдены</p>
           </div>
         )}
+        </div>
       </div>
 
       {/* Request Form Modal */}
