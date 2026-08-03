@@ -62,6 +62,7 @@ data/articles/*
 !data/articles/.gitkeep
 data/products.json.server-backup
 data/products.json.backup.*
+data/wazzup-bridge.json
 
 # config backups
 ecosystem.config.js.backup

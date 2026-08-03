@@ -9,7 +9,7 @@ import {
   Tag, 
   Image as ImageIcon, 
   LogOut,
-  Settings
+  MessageSquare,
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 
@@ -22,6 +22,7 @@ export default function AdminSidebar() {
     { href: '/admin/products', label: 'Товары', icon: Package },
     { href: '/admin/promotions', label: 'Акции', icon: Tag },
     { href: '/admin/images', label: 'Изображения', icon: ImageIcon },
+    { href: '/admin/wazzup', label: 'Мессенджеры', icon: MessageSquare },
   ]
 
   return (
