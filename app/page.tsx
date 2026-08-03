@@ -6,6 +6,7 @@ import BusinessTypes from '@/components/BusinessTypes'
 import Advantages from '@/components/Advantages'
 import Partners from '@/components/Partners'
 import News from '@/components/News'
+import TsPiotSection from '@/components/TsPiotSection'
 import BlogPreview from '@/components/blog/BlogPreview'
 import FaqSection from '@/components/seo/FaqSection'
 import PageSeoExtras from '@/components/seo/PageSeoExtras'
@@ -41,15 +42,18 @@ export default async function Home() {
           <Services />
         </div>
         <div className="order-7 md:order-7">
-          <Partners />
+          <TsPiotSection />
         </div>
         <div className="order-8 md:order-8">
           <News />
         </div>
         <div className="order-9 md:order-9">
-          <BlogPreview />
+          <Partners />
         </div>
         <div className="order-10 md:order-10">
+          <BlogPreview />
+        </div>
+        <div className="order-11 md:order-11">
           <FaqSection items={HOME_FAQ} />
         </div>
       </div>

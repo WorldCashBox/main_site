@@ -34,6 +34,11 @@ export const GEO_DEFINITIONS: Record<string, GeoDefinitionEntry> = {
     definition:
       'компания во Владивостоке с 2014 года: продажа, настройка и сервис кассового оборудования, POS-систем и ПО. Официальный партнёр АТОЛ, Эвотор, POSCenter и DataMobile.',
   },
+  'ts-piot': {
+    term: 'ТС ПИоТ',
+    definition:
+      'техническое средство получения информации о товаре — аккредитованный модуль для онлайн-касс, через который при разрешительном режиме проверяются коды маркировки Data Matrix в системе «Честный знак» до пробития чека.',
+  },
 }
 
 export function getGeoDefinition(routeKey: string): GeoDefinitionEntry | undefined {

@@ -58,3 +58,10 @@ _Full keyword research with volumes: pending GSC / Wordstat after deploy_
 - GSC / Analytics / Metrika: _not connected yet_
 
 _For project terminology, see: memory/glossary.md_
+
+## Session note (2026-08-03) — акции + ТС ПИоТ
+- Added homepage promotions seed (`data/promotions.json`) + stronger `/promotions` SEO/FAQ
+- New landing `/ts-piot` (primary KW: ТС ПИоТ / модуль маркировки касса) + homepage `TsPiotSection`
+- GEO definition + FAQ JSON-LD + related: markirovka-chestnyj-znak
+- Assumption: Evotor promo prices/conditions mirror partner program — ops must confirm before ads/claims
+- Next: manager confirm actual promo terms; optionally blog refresh linking to /ts-piot

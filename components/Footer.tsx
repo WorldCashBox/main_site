@@ -23,6 +23,7 @@ export default function Footer() {
               <li><Link href="/services" className="hover:text-white transition">Услуги</Link></li>
               <li><Link href="/contacts" className="hover:text-white transition">Контакты</Link></li>
               <li><Link href="/promotions" className="hover:text-white transition">Акции</Link></li>
+              <li><Link href="/ts-piot" className="hover:text-white transition">ТС ПИоТ</Link></li>
               <li><Link href="/blog" className="hover:text-white transition">Блог</Link></li>
             </ul>
           </div>

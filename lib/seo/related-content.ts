@@ -11,6 +11,8 @@ export const RELATED_CONTENT: Record<string, string[]> = {
   'catalog/scales': ['kak-vybrat-onlain-kassu'],
   'catalog/raskhodnyematerialy': ['fiskalnyj-nakopitel'],
   datamobile: ['datamobile-vs-1c', 'markirovka-chestnyj-znak', 'kak-vybrat-tsd'],
+  'ts-piot': ['markirovka-chestnyj-znak', 'kak-vybrat-onlain-kassu', 'fiskalnyj-nakopitel'],
+  promotions: ['kak-vybrat-onlain-kassu', 'markirovka-chestnyj-znak'],
   'business/retail': ['kak-vybrat-onlain-kassu', 'markirovka-chestnyj-znak'],
   'business/restaurant': ['iiko-dlya-restorana', 'avtomatizatsiya-kafe', 'egais-dlya-magazina'],
   contacts: ['kak-vybrat-onlain-kassu', 'chto-takoe-ofd'],
