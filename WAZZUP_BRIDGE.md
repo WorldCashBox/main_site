@@ -12,7 +12,7 @@
 WAZZUP_API_KEY=...                 # тот же ключ, что в ~/.secrets/wazzup
 WAZZUP_WEBHOOK_SECRET=...          # опционально: ?secret= или заголовок x-wazzup-secret
 WAZZUP_BRIDGE_SABY=true            # false — только локальный стор, без CRM
-WAZZUP_BRIDGE_SABY_CHANNELS=max,telegram,tgapi,whatsapp,wapi  # csv chatType → сделка на 1-е входящее. all/* = все
+WAZZUP_BRIDGE_SABY_CHANNELS=max,maxgroup  # csv chatType → сделка на 1-е входящее. all/* = все. WA/TG — в Контакт-центре Saby, не здесь
 WAZZUP_BRIDGE_PLACEHOLDER_EMAIL=wazzup+lead@worldcashbox.ru
 WAZZUP_BRIDGE_PLACEHOLDER_PHONE=79000000000  # если у MAX/TG нет телефона
 
