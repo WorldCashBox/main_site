@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSabyLead } from '@/lib/saby'
+import { notifySiteLead } from '@/lib/lead-notify'
 
 /**
  * API endpoint для создания сделки в Saby CRM
@@ -16,6 +17,16 @@ export async function POST(request: NextRequest) {
         { error: 'Обязательные поля не заполнены (имя, телефон, email)' },
         { status: 400 }
       )
+    }
+
+    const notifyPayload = {
+      name: String(data.name),
+      phone: String(data.phone),
+      email: data.email ? String(data.email) : undefined,
+      company: data.company ? String(data.company) : undefined,
+      message: data.message ? String(data.message) : undefined,
+      product: data.product ? String(data.product) : undefined,
+      source: 'website',
     }
 
     // Проверяем, настроены ли переменные окружения для Saby
@@ -54,9 +65,7 @@ export async function POST(request: NextRequest) {
       
       // Логируем заявку для обработки через СБИС
       console.log('Заявка для СБИС (Saby не настроен):', JSON.stringify(sbisPayload, null, 2))
-      
-      // TODO: Здесь можно добавить реальную отправку в СБИС через API или вебхук
-      // Например: await sendToSBISWebhook(sbisPayload)
+      await notifySiteLead({ ...notifyPayload, leadId: null })
       
       return NextResponse.json({ 
         success: true, 
@@ -67,14 +76,13 @@ export async function POST(request: NextRequest) {
     // Создание сделки в Saby CRM
     try {
       const result = await createSabyLead(data)
-
-      // Здесь можно также сохранить заявку в локальную БД для резервирования
-      // await saveToDatabase(data)
+      const leadId = result?.['@Документ'] || result?.ИдентификаторДокумента
+      await notifySiteLead({ ...notifyPayload, leadId: leadId ?? null })
 
       return NextResponse.json({ 
         success: true, 
         message: 'Сделка успешно создана в Saby CRM',
-        leadId: result?.['@Документ'] || result?.ИдентификаторДокумента 
+        leadId,
       })
     } catch (sabyError: any) {
       console.error('Ошибка создания сделки в Saby CRM:', sabyError)
@@ -102,13 +110,13 @@ export async function POST(request: NextRequest) {
         sabyError: sabyError.message,
       }
       
-      // Логируем заявку для обработки через СБИС
       console.log('Заявка для СБИС (Saby ошибка):', JSON.stringify(sbisPayload, null, 2))
+      await notifySiteLead({
+        ...notifyPayload,
+        leadId: null,
+        message: `${notifyPayload.message || ''}\n(СБИС ошибка: ${sabyError.message})`.trim(),
+      })
       
-      // TODO: Здесь можно добавить реальную отправку в СБИС через API или вебхук
-      // Например: await sendToSBISWebhook(sbisPayload)
-      
-      // Возвращаем успех, так как заявка сохранена для обработки
       return NextResponse.json({ 
         success: true, 
         message: 'Заявка успешно получена. Менеджер свяжется с вами в ближайшее время.',

@@ -115,19 +115,29 @@ export async function addSabyCrmEvent(params: {
 
 export async function ensureSabyLeadForChat(input: {
   name: string
-  phone: string
+  phone?: string
+  /** Когда телефона нет (типичный MAX) — пишем в примечание явно */
+  externalId?: string
   channelLabel: string
   firstMessage: string
 }): Promise<number | string> {
+  const phone =
+    input.phone?.trim() ||
+    process.env.WAZZUP_BRIDGE_PLACEHOLDER_PHONE ||
+    '70000000000'
+  const emailSlug = (input.phone || input.externalId || 'unknown')
+    .replace(/[^\w@.+-]/g, '')
+    .slice(0, 40)
   const email =
     process.env.WAZZUP_BRIDGE_PLACEHOLDER_EMAIL ||
-    `wazzup+${input.phone}@worldcashbox.ru`
+    `wazzup+${emailSlug}@worldcashbox.ru`
 
+  const idLine = input.externalId ? `${input.externalId}\n` : ''
   const result = await createSabyLead({
-    name: input.name || `Клиент ${input.phone}`,
-    phone: input.phone,
+    name: input.name || (input.phone ? `Клиент ${input.phone}` : 'Клиент MAX'),
+    phone,
     email,
-    message: `[Wazzup / ${input.channelLabel}]\n${input.firstMessage}`,
+    message: `[Wazzup / ${input.channelLabel}]\n${idLine}${input.firstMessage}`,
   })
 
   const leadId =

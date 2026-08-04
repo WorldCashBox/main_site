@@ -6,7 +6,7 @@
 
 В Контакт-центре Saby через Wazzup штатно только WhatsApp. Telegram/MAX личный аккаунт туда не тянутся. Мост кладёт **карточку + ленту сообщений** в CRM и даёт ответ рядом (`/admin/wazzup`).
 
-## Env (production)
+## Env (production: `.env.production`)
 
 ```env
 WAZZUP_API_KEY=...                 # тот же ключ, что в ~/.secrets/wazzup
@@ -14,6 +14,7 @@ WAZZUP_WEBHOOK_SECRET=...          # опционально: ?secret= или з�
 WAZZUP_BRIDGE_SABY=true            # false — только локальный стор, без CRM
 WAZZUP_BRIDGE_SABY_CHANNELS=max    # в какие chatType создавать сделки (csv). all/* = все. WA/TG — в Контакт-центре
 WAZZUP_BRIDGE_PLACEHOLDER_EMAIL=wazzup+lead@worldcashbox.ru
+WAZZUP_BRIDGE_PLACEHOLDER_PHONE=70000000000  # если у MAX нет телефона
 
 # уже нужны для CRM:
 SABY_LOGIN=...
@@ -43,3 +44,22 @@ python C:\Users\Dmitry\.hub\integrations\wazzup\wazzup.py webhooks-set --uri "ht
 | `/admin/wazzup` | UI |
 
 Стор: `data/wazzup-bridge.json` (в .gitignore).
+
+## Как работает создание сделок
+
+- По умолчанию мост создаёт сделки только для **MAX** (`WAZZUP_BRIDGE_SABY_CHANNELS=max`). WhatsApp и Telegram идут через Контакт-центр Saby — иначе дубли.
+- Исходящие echo (`isEcho`) **не** создают новую сделку.
+- Telegram `chatId` не считается телефоном.
+- MAX: если есть `contact.phone` — пишем телефон; иначе в сделке явно **«ID чата MAX: …»**, в поле телефона — заглушка (не маскируем короткий id под номер).
+
+## Исходящие из сделки (ограничение Saby + Wazzup)
+
+У канала WhatsApp через **Wazzup** в Saby **нет** переключателя «Отправлять сообщения из документов» (он есть у облачного/десктоп WhatsApp).
+
+Рабочий процесс для команды:
+
+1. **Ответ клиенту** — из чата Контакт-центра, если диалог уже открыт и привязан к сделке.
+2. **MAX** — ответ из `/admin/wazzup` (ссылка пишется в комментарий сделки) или из Wazzup.
+3. **Первый контакт WhatsApp** без открытого чата — через Контакт-центр / облачный WhatsApp, не через кнопку «написать из документа» у Wazzup.
+
+Закрытие сделки в CRM + обязательный итог «Сделка» на линии закрывает диалог по правилам линии; новое обращение → новая сделка.

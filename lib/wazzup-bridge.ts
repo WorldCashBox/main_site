@@ -44,20 +44,42 @@ function channelLabel(chatType: string): string {
   return map[chatType] || chatType
 }
 
+/** Российский мобильный/городской в цифрах: 7XXXXXXXXXX. */
+function looksLikeRuPhone(digits: string): boolean {
+  return /^7\d{10}$/.test(digits)
+}
+
+/**
+ * Телефон для CRM. MAX chatId часто не телефон (короткий numeric id) —
+ * его не подставляем как номер, иначе в сделке «странный ID».
+ */
 function resolvePhone(msg: WazzupIncomingMessage): string {
   const fromContact = msg.contact?.phone
-  if (fromContact) return normalizeWazzupPhone(fromContact)
-  // chatId как телефон — только у каналов, где id = номер. Не для Telegram/tgapi
-  // (там numeric id выглядит как телефон и плодил лишние сделки).
+  if (fromContact) {
+    const n = normalizeWazzupPhone(fromContact)
+    if (n) return n
+  }
+  // chatId как телефон — только у каналов, где id = номер. Не для Telegram/tgapi.
   if (
     msg.chatType === 'whatsapp' ||
     msg.chatType === 'wapi' ||
-    msg.chatType === 'viber' ||
-    msg.chatType === 'max'
+    msg.chatType === 'viber'
   ) {
     return normalizeWazzupPhone(msg.chatId || '')
   }
+  if (msg.chatType === 'max' || msg.chatType === 'maxgroup') {
+    const asPhone = normalizeWazzupPhone(msg.chatId || '')
+    return looksLikeRuPhone(asPhone) ? asPhone : ''
+  }
   return ''
+}
+
+function maxChatIdNote(msg: WazzupIncomingMessage): string {
+  if (msg.chatType !== 'max' && msg.chatType !== 'maxgroup') return ''
+  if (!msg.chatId) return ''
+  const asPhone = normalizeWazzupPhone(msg.chatId)
+  if (looksLikeRuPhone(asPhone) && msg.contact?.phone) return ''
+  return `ID чата MAX: ${msg.chatId}`
 }
 
 /** Для каких chatType мост создаёт сделки в Saby. По умолчанию только MAX — WA/TG уже в Контакт-центре. */
@@ -121,30 +143,37 @@ export async function processWazzupWebhookPayload(
     })
 
     const enableSaby = process.env.WAZZUP_BRIDGE_SABY !== 'false'
+    const idNote = maxChatIdNote(msg)
     // Не создаём сделки на echo исходящих (ответ из Saby/админки) и не на WA/TG
     // по умолчанию — иначе каждый ответ плодит новую сделку рядом с Контакт-центром.
+    // MAX без телефона всё равно создаём (телефон в CRM — заглушка, ID в примечании).
     const createLead =
       enableSaby &&
-      phone &&
       dir === 'inbound' &&
-      shouldCreateSabyLead(msg.chatType)
+      shouldCreateSabyLead(msg.chatType) &&
+      (Boolean(phone) || Boolean(idNote))
 
     if (enableSaby && (createLead || chat.leadId)) {
       try {
         let leadId = chat.leadId
         if (!leadId && createLead) {
+          const firstMessage = idNote
+            ? `${idNote}\n${text}`
+            : text
           leadId = await ensureSabyLeadForChat({
             name: contactName,
-            phone,
+            phone: phone || undefined,
+            externalId: idNote || undefined,
             channelLabel: channelLabel(msg.chatType),
-            firstMessage: text,
+            firstMessage,
           })
           await setBridgeLeadId(chat.key, leadId)
         }
 
         if (leadId) {
           const arrow = dir === 'inbound' ? '← клиент' : '→ менеджер'
-          const comment = `[Wazzup ${channelLabel(msg.chatType)}] ${arrow}\n${text}\n\nОтветить: /admin/wazzup?chat=${encodeURIComponent(chat.key)}`
+          const idLine = idNote && !phone ? `${idNote}\n` : ''
+          const comment = `[Wazzup ${channelLabel(msg.chatType)}] ${arrow}\n${idLine}${text}\n\nОтветить: /admin/wazzup?chat=${encodeURIComponent(chat.key)}`
           await addSabyCrmEvent({
             leadId,
             comment,
