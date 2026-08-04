@@ -47,6 +47,8 @@ function channelLabel(chatType: string): string {
 function resolvePhone(msg: WazzupIncomingMessage): string {
   const fromContact = msg.contact?.phone
   if (fromContact) return normalizeWazzupPhone(fromContact)
+  // chatId как телефон — только у каналов, где id = номер. Не для Telegram/tgapi
+  // (там numeric id выглядит как телефон и плодил лишние сделки).
   if (
     msg.chatType === 'whatsapp' ||
     msg.chatType === 'wapi' ||
@@ -55,10 +57,18 @@ function resolvePhone(msg: WazzupIncomingMessage): string {
   ) {
     return normalizeWazzupPhone(msg.chatId || '')
   }
-  if (msg.chatId && /^\d{10,15}$/.test(msg.chatId)) {
-    return normalizeWazzupPhone(msg.chatId)
-  }
   return ''
+}
+
+/** Для каких chatType мост создаёт сделки в Saby. По умолчанию только MAX — WA/TG уже в Контакт-центре. */
+function shouldCreateSabyLead(chatType: string): boolean {
+  const raw = (process.env.WAZZUP_BRIDGE_SABY_CHANNELS || 'max').toLowerCase()
+  const allowed = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (allowed.includes('*') || allowed.includes('all')) return true
+  return allowed.includes(chatType.toLowerCase())
 }
 
 function messageText(msg: WazzupIncomingMessage): string {
@@ -111,10 +121,18 @@ export async function processWazzupWebhookPayload(
     })
 
     const enableSaby = process.env.WAZZUP_BRIDGE_SABY !== 'false'
-    if (enableSaby && phone) {
+    // Не создаём сделки на echo исходящих (ответ из Saby/админки) и не на WA/TG
+    // по умолчанию — иначе каждый ответ плодит новую сделку рядом с Контакт-центром.
+    const createLead =
+      enableSaby &&
+      phone &&
+      dir === 'inbound' &&
+      shouldCreateSabyLead(msg.chatType)
+
+    if (enableSaby && (createLead || chat.leadId)) {
       try {
         let leadId = chat.leadId
-        if (!leadId) {
+        if (!leadId && createLead) {
           leadId = await ensureSabyLeadForChat({
             name: contactName,
             phone,
@@ -124,13 +142,15 @@ export async function processWazzupWebhookPayload(
           await setBridgeLeadId(chat.key, leadId)
         }
 
-        const arrow = dir === 'inbound' ? '← клиент' : '→ менеджер'
-        const comment = `[Wazzup ${channelLabel(msg.chatType)}] ${arrow}\n${text}\n\nОтветить: /admin/wazzup?chat=${encodeURIComponent(chat.key)}`
-        await addSabyCrmEvent({
-          leadId,
-          comment,
-          dateTime: msg.dateTime ? new Date(msg.dateTime) : new Date(),
-        })
+        if (leadId) {
+          const arrow = dir === 'inbound' ? '← клиент' : '→ менеджер'
+          const comment = `[Wazzup ${channelLabel(msg.chatType)}] ${arrow}\n${text}\n\nОтветить: /admin/wazzup?chat=${encodeURIComponent(chat.key)}`
+          await addSabyCrmEvent({
+            leadId,
+            comment,
+            dateTime: msg.dateTime ? new Date(msg.dateTime) : new Date(),
+          })
+        }
       } catch (err) {
         console.error('Wazzup→Saby bridge error:', err)
       }

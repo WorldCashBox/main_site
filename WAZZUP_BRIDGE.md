@@ -12,6 +12,7 @@
 WAZZUP_API_KEY=...                 # тот же ключ, что в ~/.secrets/wazzup
 WAZZUP_WEBHOOK_SECRET=...          # опционально: ?secret= или заголовок x-wazzup-secret
 WAZZUP_BRIDGE_SABY=true            # false — только локальный стор, без CRM
+WAZZUP_BRIDGE_SABY_CHANNELS=max    # в какие chatType создавать сделки (csv). all/* = все. WA/TG — в Контакт-центре
 WAZZUP_BRIDGE_PLACEHOLDER_EMAIL=wazzup+lead@worldcashbox.ru
 
 # уже нужны для CRM:
