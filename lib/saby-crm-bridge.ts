@@ -134,7 +134,11 @@ export async function ensureSabyLeadForChat(input: {
 
   const idLine = input.externalId ? `${input.externalId}\n` : ''
   const result = await createSabyLead({
-    name: input.name || (input.phone ? `Клиент ${input.phone}` : 'Клиент MAX'),
+    name:
+      input.name ||
+      (input.phone
+        ? `Клиент ${input.phone}`
+        : `Клиент ${input.channelLabel}`),
     phone,
     email,
     message: `[Wazzup / ${input.channelLabel}]\n${idLine}${input.firstMessage}`,

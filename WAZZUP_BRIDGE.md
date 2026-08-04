@@ -12,9 +12,9 @@
 WAZZUP_API_KEY=...                 # тот же ключ, что в ~/.secrets/wazzup
 WAZZUP_WEBHOOK_SECRET=...          # опционально: ?secret= или заголовок x-wazzup-secret
 WAZZUP_BRIDGE_SABY=true            # false — только локальный стор, без CRM
-WAZZUP_BRIDGE_SABY_CHANNELS=max    # в какие chatType создавать сделки (csv). all/* = все. WA/TG — в Контакт-центре
+WAZZUP_BRIDGE_SABY_CHANNELS=max,telegram,tgapi,whatsapp,wapi  # csv chatType → сделка на 1-е входящее. all/* = все
 WAZZUP_BRIDGE_PLACEHOLDER_EMAIL=wazzup+lead@worldcashbox.ru
-WAZZUP_BRIDGE_PLACEHOLDER_PHONE=70000000000  # если у MAX нет телефона
+WAZZUP_BRIDGE_PLACEHOLDER_PHONE=70000000000  # если у MAX/TG нет телефона
 
 # уже нужны для CRM:
 SABY_LOGIN=...
@@ -47,10 +47,10 @@ python C:\Users\Dmitry\.hub\integrations\wazzup\wazzup.py webhooks-set --uri "ht
 
 ## Как работает создание сделок
 
-- По умолчанию мост создаёт сделки только для **MAX** (`WAZZUP_BRIDGE_SABY_CHANNELS=max`). WhatsApp и Telegram идут через Контакт-центр Saby — иначе дубли.
+- На **первое входящее** по чату (MAX / Telegram / WhatsApp) создаётся сделка в Saby. Повторные сообщения того же чата идут в ленту той же сделки.
 - Исходящие echo (`isEcho`) **не** создают новую сделку.
-- Telegram `chatId` не считается телефоном.
-- MAX: если есть `contact.phone` — пишем телефон; иначе в сделке явно **«ID чата MAX: …»**, в поле телефона — заглушка (не маскируем короткий id под номер).
+- Telegram `chatId` не считается телефоном — в примечание пишется **«ID чата Telegram: …»** (+ @username, если есть).
+- MAX: если есть `contact.phone` — пишем телефон; иначе **«ID чата MAX: …»**, в поле телефона — заглушка.
 
 ## Исходящие из сделки (ограничение Saby + Wazzup)
 

@@ -74,17 +74,36 @@ function resolvePhone(msg: WazzupIncomingMessage): string {
   return ''
 }
 
-function maxChatIdNote(msg: WazzupIncomingMessage): string {
-  if (msg.chatType !== 'max' && msg.chatType !== 'maxgroup') return ''
+/**
+ * Примечание в сделку, когда нет нормального телефона (MAX / Telegram).
+ * WhatsApp chatId = телефон — note не нужен.
+ */
+function chatIdNote(msg: WazzupIncomingMessage): string {
   if (!msg.chatId) return ''
-  const asPhone = normalizeWazzupPhone(msg.chatId)
-  if (looksLikeRuPhone(asPhone) && msg.contact?.phone) return ''
-  return `ID чата MAX: ${msg.chatId}`
+  if (msg.chatType === 'max' || msg.chatType === 'maxgroup') {
+    const asPhone = normalizeWazzupPhone(msg.chatId)
+    if (looksLikeRuPhone(asPhone) && msg.contact?.phone) return ''
+    return `ID чата MAX: ${msg.chatId}`
+  }
+  if (msg.chatType === 'telegram' || msg.chatType === 'tgapi') {
+    const uname = msg.contact?.username?.replace(/^@/, '')
+    const lines = [`ID чата Telegram: ${msg.chatId}`]
+    if (uname) lines.push(`@${uname}`)
+    return lines.join('\n')
+  }
+  return ''
 }
 
-/** Для каких chatType мост создаёт сделки в Saby. По умолчанию только MAX — WA/TG уже в Контакт-центре. */
+/**
+ * Каналы, для которых мост создаёт сделку на первое входящее.
+ * По умолчанию: MAX + Telegram + WhatsApp. Ответы (echo) сделок не плодят —
+ * повторно создаём только если у чата ещё нет leadId.
+ */
 function shouldCreateSabyLead(chatType: string): boolean {
-  const raw = (process.env.WAZZUP_BRIDGE_SABY_CHANNELS || 'max').toLowerCase()
+  const raw = (
+    process.env.WAZZUP_BRIDGE_SABY_CHANNELS ||
+    'max,telegram,tgapi,whatsapp,wapi'
+  ).toLowerCase()
   const allowed = raw
     .split(',')
     .map((s) => s.trim())
@@ -143,13 +162,13 @@ export async function processWazzupWebhookPayload(
     })
 
     const enableSaby = process.env.WAZZUP_BRIDGE_SABY !== 'false'
-    const idNote = maxChatIdNote(msg)
-    // Не создаём сделки на echo исходящих (ответ из Saby/админки) и не на WA/TG
-    // по умолчанию — иначе каждый ответ плодит новую сделку рядом с Контакт-центром.
-    // MAX без телефона всё равно создаём (телефон в CRM — заглушка, ID в примечании).
+    const idNote = chatIdNote(msg)
+    // Сделка только на первое входящее у чата без leadId.
+    // Echo (исходящий ответ) и повторные сообщения того же чата — только лента.
     const createLead =
       enableSaby &&
       dir === 'inbound' &&
+      !chat.leadId &&
       shouldCreateSabyLead(msg.chatType) &&
       (Boolean(phone) || Boolean(idNote))
 
