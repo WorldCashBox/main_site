@@ -14,7 +14,7 @@ WAZZUP_WEBHOOK_SECRET=...          # опционально: ?secret= или з�
 WAZZUP_BRIDGE_SABY=true            # false — только локальный стор, без CRM
 WAZZUP_BRIDGE_SABY_CHANNELS=max,telegram,tgapi,whatsapp,wapi  # csv chatType → сделка на 1-е входящее. all/* = все
 WAZZUP_BRIDGE_PLACEHOLDER_EMAIL=wazzup+lead@worldcashbox.ru
-WAZZUP_BRIDGE_PLACEHOLDER_PHONE=70000000000  # если у MAX/TG нет телефона
+WAZZUP_BRIDGE_PLACEHOLDER_PHONE=79000000000  # если у MAX/TG нет телефона
 
 # уже нужны для CRM:
 SABY_LOGIN=...

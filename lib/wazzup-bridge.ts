@@ -176,23 +176,22 @@ export async function processWazzupWebhookPayload(
       try {
         let leadId = chat.leadId
         if (!leadId && createLead) {
-          const firstMessage = idNote
-            ? `${idNote}\n${text}`
-            : text
+          // idNote только через externalId — иначе ID дублируется в тексте сделки
           leadId = await ensureSabyLeadForChat({
             name: contactName,
             phone: phone || undefined,
             externalId: idNote || undefined,
+            chatId: msg.chatId,
             channelLabel: channelLabel(msg.chatType),
-            firstMessage,
+            firstMessage: text,
           })
           await setBridgeLeadId(chat.key, leadId)
         }
 
         if (leadId) {
           const arrow = dir === 'inbound' ? '← клиент' : '→ менеджер'
-          const idLine = idNote && !phone ? `${idNote}\n` : ''
-          const comment = `[Wazzup ${channelLabel(msg.chatType)}] ${arrow}\n${idLine}${text}\n\nОтветить: /admin/wazzup?chat=${encodeURIComponent(chat.key)}`
+          // ID чата — один раз в карточке сделки; в ленте событий не повторяем
+          const comment = `[Wazzup ${channelLabel(msg.chatType)}] ${arrow}\n${text}\n\nОтветить: /admin/wazzup?chat=${encodeURIComponent(chat.key)}`
           await addSabyCrmEvent({
             leadId,
             comment,

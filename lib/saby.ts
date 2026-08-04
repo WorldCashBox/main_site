@@ -396,11 +396,12 @@ export async function createSabyLead(data: SabyLeadRequest): Promise<any> {
       // Проверяем, создалась ли сделка
       const isLeadCreated = result.result.d?.['@Документ'] || result.result.d?.ИдентификаторДокумента
       
-      // Если есть критичные ошибки (не только предупреждения), пробрасываем их
+      // Критичные ошибки: всё, кроме «мягких» при уже созданной сделке
+      // 5 — контакт не сохранился (телефон/email), 7 — ответственный
       const criticalErrors = result.result.d.Errors.filter((err: any) => {
-        // Ошибка с ID ответственного (код 7) не критична, если сделка создалась
-        // Ошибка с регламентом (код 20) критична, так как сделка не может быть создана
-        return err.code !== 7 || !isLeadCreated
+        const soft = err.code === 5 || err.code === 7
+        if (soft && isLeadCreated) return false
+        return true
       })
       
       if (criticalErrors.length > 0) {
