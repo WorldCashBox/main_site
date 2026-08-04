@@ -5,6 +5,9 @@ import { createSabyLead } from '@/lib/saby'
  * API endpoint для создания сделки в Saby CRM.
  * Уведомления менеджерам — штатно в СБИС (ответственный + настройки уведомлений CRM),
  * не через сторонние Telegram-боты.
+ *
+ * Ошибки CRM не маскируются success:true — иначе пользователь думает, что заявка ушла,
+ * а лида нет (fallback /api/sbis/submit не доведён).
  */
 export async function POST(request: NextRequest) {
   try {
@@ -23,43 +26,20 @@ export async function POST(request: NextRequest) {
     const SABY_REGULAMENT_ID = process.env.SABY_REGULAMENT_ID
 
     if (!SABY_LOGIN || !SABY_PASSWORD || (!SABY_THEME_NAME && !SABY_REGULAMENT_ID)) {
-      console.warn('Saby CRM не настроен. Заявка будет обработана через СБИС.')
-      console.warn('Необходимые переменные окружения:')
-      console.warn('  - SABY_LOGIN (обязательно)')
-      console.warn('  - SABY_PASSWORD (обязательно)')
-      console.warn('  - SABY_REGULAMENT_ID (обязательно, ID регламента - числовое значение)')
-      console.warn('  - или SABY_THEME_NAME (опционально, название темы, например: "Продажи")')
-
-      const sbisPayload = {
-        contact: {
-          name: data.name,
-          phone: data.phone,
-          email: data.email,
-          company: data.company || '',
+      console.error('Saby CRM не настроен: нет SABY_LOGIN/PASSWORD или регламента/темы')
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'CRM временно недоступна. Позвоните нам или напишите в мессенджер.',
         },
-        request: {
-          type: 'product_inquiry',
-          product: data.product || '',
-          business_type: data.businessType || '',
-          additional_services: data.additionalServices || [],
-          message: data.message || '',
-          source: 'website',
-          timestamp: new Date().toISOString(),
-        },
-        cartItems: data.cartItems || [],
-      }
-
-      console.log('Заявка для СБИС (Saby не настроен):', JSON.stringify(sbisPayload, null, 2))
-
-      return NextResponse.json({
-        success: true,
-        message: 'Заявка успешно получена. Менеджер свяжется с вами в ближайшее время.',
-      })
+        { status: 503 }
+      )
     }
 
     try {
       const result = await createSabyLead(data)
-      const leadId = result?.['@Документ'] || result?.ИдентификаторДокумента
+      const d = result?.d ?? result
+      const leadId = d?.['@Документ'] || d?.ИдентификаторДокумента
 
       return NextResponse.json({
         success: true,
@@ -68,40 +48,20 @@ export async function POST(request: NextRequest) {
       })
     } catch (sabyError: any) {
       console.error('Ошибка создания сделки в Saby CRM:', sabyError)
-      console.warn('Saby CRM вернул ошибку. Заявка будет обработана через СБИС.')
-
-      const sbisPayload = {
-        contact: {
-          name: data.name,
-          phone: data.phone,
-          email: data.email,
-          company: data.company || '',
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Не удалось отправить заявку. Попробуйте позже или свяжитесь с нами напрямую.',
+          details: sabyError?.message || 'Saby CRM error',
         },
-        request: {
-          type: 'product_inquiry',
-          product: data.product || '',
-          business_type: data.businessType || '',
-          additional_services: data.additionalServices || [],
-          message: data.message || '',
-          source: 'website',
-          timestamp: new Date().toISOString(),
-        },
-        cartItems: data.cartItems || [],
-        sabyError: sabyError.message,
-      }
-
-      console.log('Заявка для СБИС (Saby ошибка):', JSON.stringify(sbisPayload, null, 2))
-
-      return NextResponse.json({
-        success: true,
-        message: 'Заявка успешно получена. Менеджер свяжется с вами в ближайшее время.',
-        warning: 'Saby CRM вернул ошибку, заявка будет обработана через СБИС',
-      })
+        { status: 502 }
+      )
     }
   } catch (error: any) {
     console.error('Критическая ошибка обработки заявки:', error)
     return NextResponse.json(
       {
+        success: false,
         error: 'Произошла критическая ошибка при обработке заявки',
         details: error.message || 'Неизвестная ошибка',
       },

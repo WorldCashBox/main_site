@@ -40,15 +40,29 @@ export function formatPhoneNumber(value: string): string {
 
 export function getPhoneDigits(phone: string): string {
   // Извлекаем только цифры из номера
-  const digits = phone.replace(/\D/g, '')
-  // Если начинается с 8, заменяем на 7
-  if (digits.startsWith('8')) {
-    return '7' + digits.slice(1)
+  let digits = phone.replace(/\D/g, '')
+  if (!digits) return ''
+
+  // 8XXXXXXXXXX → 7XXXXXXXXXX
+  if (digits.length === 11 && digits.startsWith('8')) {
+    digits = '7' + digits.slice(1)
   }
-  // Если не начинается с 7, добавляем 7
-  if (!digits.startsWith('7') && digits.length > 0) {
-    return '7' + digits
+
+  // 7791… (лишняя ведущая 7) → 791…
+  if (digits.length === 12 && digits.startsWith('77')) {
+    digits = digits.slice(1)
   }
+
+  // 10 цифр без кода страны → 7…
+  if (digits.length === 10) {
+    digits = '7' + digits
+  }
+
+  // короткий ввод без 7
+  if (!digits.startsWith('7') && digits.length > 0 && digits.length < 10) {
+    digits = '7' + digits
+  }
+
   return digits
 }
 

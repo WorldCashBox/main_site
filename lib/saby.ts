@@ -33,6 +33,32 @@ interface SabyAuthResponse {
 }
 
 /**
+ * Нормализация телефона для Saby: только цифры, РФ → 11 цифр с ведущей 7.
+ * Убирает лишнюю ведущую 7 (12+ цифр вида 7791…) и мусор из маски ввода.
+ */
+export function normalizeSabyPhone(raw: string): string {
+  let digits = String(raw || '').replace(/\D/g, '')
+  if (!digits) return ''
+
+  // 8XXXXXXXXXX → 7XXXXXXXXXX
+  if (digits.length === 11 && digits.startsWith('8')) {
+    digits = '7' + digits.slice(1)
+  }
+
+  // 7791… (12 цифр с лишней 7) → 791…
+  if (digits.length === 12 && digits.startsWith('77')) {
+    digits = digits.slice(1)
+  }
+
+  // 10 цифр без кода страны → 7…
+  if (digits.length === 10) {
+    digits = '7' + digits
+  }
+
+  return digits
+}
+
+/**
  * Авторизация в Saby API
  * Возвращает токен сессии для использования в последующих запросах
  */
@@ -206,14 +232,13 @@ export async function createSabyLead(data: SabyLeadRequest): Promise<any> {
       throw new Error('Не удалось определить ID регламента')
     }
 
-    // Разбиваем ФИО на части
-    const nameParts = data.name.trim().split(/\s+/)
-    const surname = nameParts[0] || data.name
-    const firstName = nameParts[1] || ''
-    const patronymic = nameParts[2] || ''
+    const phone = normalizeSabyPhone(data.phone)
+    if (!phone || phone.length < 10) {
+      throw new Error(`Некорректный телефон для Saby: "${data.phone}"`)
+    }
 
     // Формируем примечание с информацией о заявке
-    let note = ''
+    let note = 'Источник: worldcashbox.ru\n'
     if (data.message) {
       note += data.message + '\n\n'
     }
@@ -301,7 +326,7 @@ export async function createSabyLead(data: SabyLeadRequest): Promise<any> {
     leadData.КонтактноеЛицо = {
       d: {
         ФИО: data.name,
-        Телефон: data.phone,
+        Телефон: phone,
         email: data.email,
         ...(data.company && { Компания: data.company }),
       },
