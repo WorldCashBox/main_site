@@ -4,7 +4,7 @@
 
 ## Зачем
 
-В Контакт-центре Saby через Wazzup штатно только WhatsApp. Telegram/MAX личный аккаунт туда не тянутся. Мост кладёт **карточку + ленту сообщений** в CRM и даёт ответ рядом (`/admin/wazzup`).
+В Контакт-центре Saby уже есть WhatsApp (Wazzup) и Telegram. **MAX** туда нормально не тянется — мост кладёт карточку + ленту в CRM и даёт ответ из `/admin/wazzup`.
 
 ## Env (production: `.env.production`)
 
