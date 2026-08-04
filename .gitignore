@@ -22,6 +22,7 @@
 # deploy secrets (keys copied locally, never commit)
 deploy/keys/
 deploy/server-credentials.local.txt
+deploy/*.local.txt
 
 # debug
 npm-debug.log*

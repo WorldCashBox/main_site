@@ -7,7 +7,7 @@ import { Product } from '@/data/products'
 import { submitToSBIS } from '@/lib/sbis'
 import { formatPhoneNumber, getPhoneDigits } from '@/lib/phoneMask'
 import { findCompanyByINN, validateINN, extractINN } from '@/lib/companySearch'
-import { METRIKA_GOALS, reachMetrikaGoal, trackPurchase } from '@/lib/yandex-metrika'
+import { getMetrikaClientId, trackPurchase } from '@/lib/yandex-metrika'
 
 interface AssistantData {
   name?: string
@@ -131,6 +131,10 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
           },
           quantity: item.quantity,
         })),
+        // ClientID для серверного Measurement Protocol (цель lead_form)
+        metrikaClientId: getMetrikaClientId(),
+        pageUrl: typeof window !== 'undefined' ? window.location.href : undefined,
+        pageReferrer: typeof document !== 'undefined' ? document.referrer || undefined : undefined,
       }
 
       // Определяем, куда отправлять (Saby CRM или СБИС)
@@ -170,11 +174,8 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
       } else if (product) {
         trackPurchase([{ product, quantity: 1 }], orderId)
       }
-      reachMetrikaGoal(METRIKA_GOALS.LEAD_FORM, {
-        product: formData.product || undefined,
-        businessType: formData.businessType || undefined,
-        order_id: orderId,
-      })
+      // lead_form — только с сервера (/api/saby/lead), чтобы не терять заявки
+      // при блокировке ym и не дублировать цель при рабочем теге.
       setTimeout(() => {
         onClose()
         setIsSuccess(false)

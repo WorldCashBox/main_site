@@ -51,6 +51,14 @@ export function reachMetrikaGoal(
   ym(counterId, 'reachGoal', goal, params)
 }
 
+/** ClientID из cookie `_ym_uid` (для серверного Measurement Protocol). */
+export function getMetrikaClientId(): string | null {
+  if (typeof document === 'undefined') return null
+  const match = document.cookie.match(/(?:^|;\s*)_ym_uid=([^;]+)/)
+  const value = match?.[1]?.trim()
+  return value && /^\d{6,19}$/.test(value) ? value : null
+}
+
 export function trackProductDetail(product: Product): void {
   pushDataLayer({
     ecommerce: {

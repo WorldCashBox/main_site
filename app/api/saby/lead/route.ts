@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSabyLead } from '@/lib/saby'
+import { trackLeadFormServer } from '@/lib/metrika-measurement'
 
 /**
  * API endpoint для создания сделки в Saby CRM.
@@ -8,7 +9,15 @@ import { createSabyLead } from '@/lib/saby'
  *
  * Ошибки CRM не маскируются success:true — иначе пользователь думает, что заявка ушла,
  * а лида нет (fallback /api/sbis/submit не доведён).
+ *
+ * После успешного лида цель Метрики `lead_form` бьётся с сервера (Measurement Protocol),
+ * чтобы заявки не терялись из‑за блокировщиков в браузере.
  */
+function cookieMetrikaUid(request: NextRequest): string | null {
+  const raw = request.cookies.get('_ym_uid')?.value?.trim()
+  return raw && /^\d{6,19}$/.test(raw) ? raw : null
+}
+
 export async function POST(request: NextRequest) {
   try {
     const data = await request.json()
@@ -41,10 +50,23 @@ export async function POST(request: NextRequest) {
       const d = result?.d ?? result
       const leadId = d?.['@Документ'] || d?.ИдентификаторДокумента
 
+      const metrika = await trackLeadFormServer({
+        clientId: data.metrikaClientId || cookieMetrikaUid(request),
+        pageUrl: data.pageUrl || request.headers.get('referer'),
+        referrer: data.pageReferrer || undefined,
+        params: {
+          source: 'server',
+          lead_id: leadId ? String(leadId) : undefined,
+          product: data.product || undefined,
+          businessType: data.businessType || undefined,
+        },
+      })
+
       return NextResponse.json({
         success: true,
         message: 'Сделка успешно создана в Saby CRM',
         leadId,
+        metrikaTracked: metrika.ok,
       })
     } catch (sabyError: any) {
       console.error('Ошибка создания сделки в Saby CRM:', sabyError)
