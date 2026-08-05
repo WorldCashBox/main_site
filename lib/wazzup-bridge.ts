@@ -37,11 +37,16 @@ function channelLabel(chatType: string): string {
     telegram: 'Telegram',
     tgapi: 'Telegram',
     max: 'MAX',
+    maxgroup: 'MAX',
     instagram: 'Instagram',
     vk: 'VK',
     avito: 'Avito',
   }
   return map[chatType] || chatType
+}
+
+function chatKind(chatType: string): 'личный' | 'группа' {
+  return chatType === 'maxgroup' ? 'группа' : 'личный'
 }
 
 /** Российский мобильный/городской в цифрах: 7XXXXXXXXXX. */
@@ -83,12 +88,15 @@ function chatIdNote(msg: WazzupIncomingMessage): string {
   if (msg.chatType === 'max' || msg.chatType === 'maxgroup') {
     const asPhone = normalizeWazzupPhone(msg.chatId)
     if (looksLikeRuPhone(asPhone) && msg.contact?.phone) return ''
-    return `ID чата MAX: ${msg.chatId}`
+    const kind = chatKind(msg.chatType)
+    return kind === 'группа'
+      ? `Служебный ID группы MAX: ${msg.chatId}`
+      : `Служебный ID чата MAX: ${msg.chatId}`
   }
   if (msg.chatType === 'telegram' || msg.chatType === 'tgapi') {
     const uname = msg.contact?.username?.replace(/^@/, '')
-    const lines = [`ID чата Telegram: ${msg.chatId}`]
-    if (uname) lines.push(`@${uname}`)
+    const lines = [`Служебный ID чата Telegram: ${msg.chatId}`]
+    if (uname) lines.push(`Ник: @${uname}`)
     return lines.join('\n')
   }
   return ''
@@ -114,8 +122,29 @@ function shouldCreateSabyLead(chatType: string): boolean {
 
 function messageText(msg: WazzupIncomingMessage): string {
   if (msg.text?.trim()) return msg.text.trim()
-  if (msg.contentUri) return `[медиа] ${msg.contentUri}`
+  if (msg.contentUri) return 'Фото или файл (без текста)'
   return '(без текста)'
+}
+
+function resolveContactName(
+  msg: WazzupIncomingMessage,
+  phone: string
+): string {
+  const fromContact =
+    msg.contact?.name || msg.contact?.username || msg.authorName
+  if (fromContact?.trim()) return fromContact.trim()
+  if (phone) return `Клиент ${phone}`
+  if (msg.chatType === 'maxgroup') return 'Группа в MAX'
+  return `Клиент ${channelLabel(msg.chatType || '')}`
+}
+
+function replyAdminUrl(chatKey: string): string {
+  const base = (
+    process.env.WAZZUP_BRIDGE_PUBLIC_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    'https://worldcashbox.ru'
+  ).replace(/\/$/, '')
+  return `${base}/admin/wazzup?chat=${encodeURIComponent(chatKey)}`
 }
 
 export async function processWazzupWebhookPayload(
@@ -137,11 +166,7 @@ export async function processWazzupWebhookPayload(
     const dir: BridgeMessage['direction'] = msg.isEcho ? 'outbound' : 'inbound'
     const text = messageText(msg)
     const phone = resolvePhone(msg)
-    const contactName =
-      msg.contact?.name ||
-      msg.contact?.username ||
-      msg.authorName ||
-      (phone ? `Клиент ${phone}` : `Чат ${msg.chatId}`)
+    const contactName = resolveContactName(msg, phone)
 
     const bridgeMsg: BridgeMessage = {
       messageId: msg.messageId,
@@ -184,15 +209,23 @@ export async function processWazzupWebhookPayload(
             externalId: idNote || undefined,
             chatId: msg.chatId,
             channelLabel: channelLabel(msg.chatType),
+            chatKind: chatKind(msg.chatType),
             firstMessage: text,
+            replyUrl: replyAdminUrl(chat.key),
           })
           await setBridgeLeadId(chat.key, leadId)
         }
 
         if (leadId) {
-          const arrow = dir === 'inbound' ? '← клиент' : '→ менеджер'
-          // ID чата — один раз в карточке сделки; в ленте событий не повторяем
-          const comment = `[Wazzup ${channelLabel(msg.chatType)}] ${arrow}\n${text}\n\nОтветить: /admin/wazzup?chat=${encodeURIComponent(chat.key)}`
+          const arrow = dir === 'inbound' ? 'Клиент' : 'Менеджер'
+          const channel = channelLabel(msg.chatType)
+          const kind = chatKind(msg.chatType)
+          const comment = [
+            `${channel} (${kind}) · ${arrow}`,
+            text,
+            '',
+            `Ответить: ${replyAdminUrl(chat.key)}`,
+          ].join('\n')
           await addSabyCrmEvent({
             leadId,
             comment,

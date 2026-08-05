@@ -15,6 +15,8 @@ interface SabyLeadRequest {
   email: string
   company?: string
   message?: string
+  /** Первая строка примечания. По умолчанию «Источник: worldcashbox.ru» (формы сайта). */
+  sourceLabel?: string
   businessType?: string
   product?: string
   additionalServices?: string[]
@@ -238,7 +240,8 @@ export async function createSabyLead(data: SabyLeadRequest): Promise<any> {
     }
 
     // Формируем примечание с информацией о заявке
-    let note = 'Источник: worldcashbox.ru\n'
+    const sourceLine = (data.sourceLabel || 'Источник: worldcashbox.ru').trim()
+    let note = `${sourceLine}\n`
     if (data.message) {
       note += data.message + '\n\n'
     }

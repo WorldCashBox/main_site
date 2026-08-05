@@ -121,7 +121,11 @@ export async function ensureSabyLeadForChat(input: {
   /** Сырой chatId канала — для стабильного email без дубля текста ID */
   chatId?: string
   channelLabel: string
+  /** Личный чат / группа — для понятного текста менеджеру */
+  chatKind?: 'личный' | 'группа'
   firstMessage: string
+  /** Абсолютная ссылка ответить в админке */
+  replyUrl?: string
 }): Promise<number | string> {
   const phone =
     input.phone?.trim() ||
@@ -138,16 +142,38 @@ export async function ensureSabyLeadForChat(input: {
     process.env.WAZZUP_BRIDGE_PLACEHOLDER_EMAIL ||
     `wazzup.${channelSlug}.${chatDigits || 'unknown'}@worldcashbox.ru`
 
-  const idLine = input.externalId ? `${input.externalId}\n` : ''
+  const kind = input.chatKind || 'личный'
+  const who =
+    input.name ||
+    (input.phone
+      ? `Клиент ${input.phone}`
+      : kind === 'группа'
+        ? `Группа ${input.channelLabel}`
+        : `Клиент ${input.channelLabel}`)
+
+  const lines: string[] = [
+    `Канал: ${input.channelLabel} (${kind})`,
+    `Кто: ${who}`,
+  ]
+  if (input.phone?.trim()) {
+    lines.push(`Телефон: ${input.phone.trim()}`)
+  } else {
+    lines.push('Телефон: не указан')
+  }
+  if (input.externalId) {
+    lines.push(input.externalId)
+  }
+  lines.push('', 'Первое сообщение:', input.firstMessage || '(без текста)')
+  if (input.replyUrl) {
+    lines.push('', `Ответить: ${input.replyUrl}`)
+  }
+
   const result = await createSabyLead({
-    name:
-      input.name ||
-      (input.phone
-        ? `Клиент ${input.phone}`
-        : `Клиент ${input.channelLabel}`),
+    name: who,
     phone,
     email,
-    message: `[Wazzup / ${input.channelLabel}]\n${idLine}${input.firstMessage}`,
+    sourceLabel: 'Источник: мессенджер (Wazzup)',
+    message: lines.join('\n'),
   })
 
   const leadId =
