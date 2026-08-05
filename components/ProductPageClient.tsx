@@ -41,6 +41,7 @@ export default function ProductPageClient({
   variants = [],
 }: ProductPageClientProps) {
   const router = useRouter()
+  const [selected, setSelected] = useState(product)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [showForm, setShowForm] = useState(false)
   const [showAllVariants, setShowAllVariants] = useState(false)
@@ -57,36 +58,40 @@ export default function ProductPageClient({
     : siblingVariants.slice(0, VISIBLE_VARIANTS)
 
   const handleAddToCart = () => {
-    addToCart(product, 1, (message) => {
+    addToCart(selected, 1, (message) => {
       showToast(message, 3000)
     })
   }
 
   useEffect(() => {
-    trackProductDetail(product)
+    setSelected(product)
+    setSelectedImageIndex(0)
+    setShowAllVariants(false)
   }, [product])
 
   useEffect(() => {
-    setSelectedImageIndex(0)
-    setShowAllVariants(false)
-  }, [product.id])
+    trackProductDetail(selected)
+  }, [selected])
 
   const handleOrder = () => {
     setShowForm(true)
   }
 
   const handleSelectVariant = (variant: Product) => {
-    if (variant.id === product.id) return
-    router.replace(`/products/${variant.id}`)
+    if (variant.id === selected.id) return
+    setSelected(variant)
+    setSelectedImageIndex(0)
+    // Меняем URL без навигации Next (без перезагрузки RSC)
+    window.history.replaceState(null, '', `/products/${variant.id}`)
   }
 
   const allImages = (() => {
     const images: string[] = []
-    if (product.image) {
-      images.push(product.image)
+    if (selected.image) {
+      images.push(selected.image)
     }
-    if (product.images && product.images.length > 0) {
-      product.images.forEach((img) => {
+    if (selected.images && selected.images.length > 0) {
+      selected.images.forEach((img) => {
         if (img && !images.includes(img)) {
           images.push(img)
         }
@@ -96,7 +101,7 @@ export default function ProductPageClient({
   })()
 
   const currentImage = allImages[selectedImageIndex] || allImages[0] || ''
-  const category = categories.find((c) => c.id === product.category)
+  const category = categories.find((c) => c.id === selected.category)
 
   return (
     <div className="min-h-screen pt-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
@@ -120,7 +125,7 @@ export default function ProductPageClient({
             </>
           )}
           <span>/</span>
-          <span className="text-gray-900 font-semibold">{product.name}</span>
+          <span className="text-gray-900 font-semibold">{selected.name}</span>
         </motion.div>
 
         <motion.button
@@ -144,12 +149,12 @@ export default function ProductPageClient({
               {currentImage ? (
                 <img
                   src={currentImage}
-                  alt={product.name}
+                  alt={selected.name}
                   className="w-full h-full object-contain p-4"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-9xl opacity-20">
-                  {categoryIcons[product.category] || '📦'}
+                  {categoryIcons[selected.category] || '📦'}
                 </div>
               )}
             </div>
@@ -172,7 +177,7 @@ export default function ProductPageClient({
                     >
                       <img
                         src={img}
-                        alt={`${product.name} - вид ${index + 1}`}
+                        alt={`${selected.name} - вид ${index + 1}`}
                         className="w-full h-full object-cover"
                       />
                     </button>
@@ -196,19 +201,19 @@ export default function ProductPageClient({
             )}
 
             <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 text-balance">
-              {product.name}
+              {selected.name}
             </h1>
 
             {siblingVariants.length > 1 && (
               <div className="space-y-3">
-                <h2 className="text-lg font-bold text-gray-900">Модификации</h2>
+                <h2 className="text-lg font-bold text-gray-900">Выберите вариант</h2>
                 <div
                   className="rounded-2xl border border-gray-200 bg-white overflow-hidden divide-y divide-gray-100"
                   role="radiogroup"
-                  aria-label="Модификации товара"
+                  aria-label="Варианты товара"
                 >
                   {visibleVariants.map((variant) => {
-                    const selected = variant.id === product.id
+                    const isSelected = variant.id === selected.id
                     const subtitleParts = [
                       variant.sbisId ? String(variant.sbisId) : null,
                       variant.variantLabel && variant.variantLabel !== variant.name
@@ -221,23 +226,23 @@ export default function ProductPageClient({
                         key={variant.id}
                         type="button"
                         role="radio"
-                        aria-checked={selected}
+                        aria-checked={isSelected}
                         onClick={() => handleSelectVariant(variant)}
                         className={`w-full text-left px-4 py-3.5 flex gap-3 items-start transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600 ${
-                          selected
+                          isSelected
                             ? 'bg-primary-50/70'
                             : 'hover:bg-gray-50'
                         }`}
                       >
                         <span
                           className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                            selected
+                            isSelected
                               ? 'border-primary-600'
                               : 'border-gray-300'
                           }`}
                           aria-hidden
                         >
-                          {selected && (
+                          {isSelected && (
                             <span className="h-2.5 w-2.5 rounded-full bg-primary-600" />
                           )}
                         </span>
@@ -266,7 +271,7 @@ export default function ProductPageClient({
                     onClick={() => setShowAllVariants(true)}
                     className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-800"
                   >
-                    Все модификации ({siblingVariants.length})
+                    Все варианты ({siblingVariants.length})
                     <ChevronDown className="w-4 h-4" />
                   </button>
                 )}
@@ -274,28 +279,28 @@ export default function ProductPageClient({
             )}
 
             <div className="space-y-4">
-              {product.price !== undefined && (
+              {selected.price !== undefined && (
                 <div className="text-5xl font-extrabold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent tabular-nums">
-                  {product.id === 'bitrix24' ? 'От ' : ''}
-                  {product.price.toLocaleString('ru-RU')} ₽
+                  {selected.id === 'bitrix24' ? 'От ' : ''}
+                  {selected.price.toLocaleString('ru-RU')} ₽
                 </div>
               )}
 
-              {product.category !== 'services' && product.inStock !== undefined && (
+              {selected.category !== 'services' && selected.inStock !== undefined && (
                 <div className="flex items-center space-x-4">
                   <div
                     className={`px-4 py-2 rounded-xl font-semibold text-lg ${
-                      product.inStock
+                      selected.inStock
                         ? 'bg-primary-50 text-primary-800 border-2 border-primary-200'
                         : 'bg-gray-100 text-gray-700 border-2 border-gray-200'
                     }`}
                   >
-                    {product.inStock ? (
+                    {selected.inStock ? (
                       <span className="flex items-center space-x-2">
                         <Check className="w-5 h-5" />
                         <span>
-                          {product.stock !== undefined && product.stock > 0
-                            ? `В наличии: ${product.stock} шт.`
+                          {selected.stock !== undefined && selected.stock > 0
+                            ? `В наличии: ${selected.stock} шт.`
                             : 'В наличии'}
                         </span>
                       </span>
@@ -304,10 +309,10 @@ export default function ProductPageClient({
                     )}
                   </div>
 
-                  {product.stockUpdatedAt && (
+                  {selected.stockUpdatedAt && (
                     <span className="text-sm text-gray-500">
                       Обновлено:{' '}
-                      {new Date(product.stockUpdatedAt).toLocaleDateString('ru-RU', {
+                      {new Date(selected.stockUpdatedAt).toLocaleDateString('ru-RU', {
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric',
@@ -322,7 +327,7 @@ export default function ProductPageClient({
 
             <div className="prose max-w-none">
               <p className="text-lg text-gray-700 leading-relaxed text-pretty">
-                {product.id === 'bitrix24' ? (
+                {selected.id === 'bitrix24' ? (
                   <>
                     CRM система для управления бизнесом.{' '}
                     <a
@@ -335,16 +340,16 @@ export default function ProductPageClient({
                     </a>
                   </>
                 ) : (
-                  product.description
+                  selected.description
                 )}
               </p>
             </div>
 
-            {product.features && product.features.length > 0 && (
+            {selected.features && selected.features.length > 0 && (
               <div className="bg-primary-50 rounded-2xl p-6">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Особенности</h2>
                 <ul className="space-y-3">
-                  {product.features.map((feature, index) => (
+                  {selected.features.map((feature, index) => (
                     <motion.li
                       key={index}
                       initial={{ opacity: 0, x: -10 }}
@@ -360,11 +365,11 @@ export default function ProductPageClient({
               </div>
             )}
 
-            {product.specifications && Object.keys(product.specifications).length > 0 && (
+            {selected.specifications && Object.keys(selected.specifications).length > 0 && (
               <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-200">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Характеристики</h2>
                 <dl className="space-y-3">
-                  {Object.entries(product.specifications).map(([key, value], index) => (
+                  {Object.entries(selected.specifications).map(([key, value], index) => (
                     <motion.div
                       key={key}
                       initial={{ opacity: 0, y: 10 }}
@@ -422,7 +427,7 @@ export default function ProductPageClient({
       </div>
 
       {showForm && (
-        <RequestForm product={product} onClose={() => setShowForm(false)} />
+        <RequestForm product={selected} onClose={() => setShowForm(false)} />
       )}
     </div>
   )
