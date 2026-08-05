@@ -76,7 +76,7 @@ export function officeLoginUrl(returnUrl: string): string {
 }
 
 export function allowLegacyAdminLogin(): boolean {
-  return process.env.ALLOW_LEGACY_ADMIN_LOGIN !== '0'
+  return process.env.ALLOW_LEGACY_ADMIN_LOGIN === '1'
 }
 
 /** True if Office SSO cookie is valid OR legacy admin_token (while fallback enabled). */
