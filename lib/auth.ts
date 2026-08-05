@@ -1,14 +1,7 @@
-import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { isAdminAuthenticated, officeLoginUrl } from '@/lib/office-auth'
 
 export async function requireAuth() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_token')
-
-  if (!token) {
-    redirect('/admin/login')
-  }
+  if (await isAdminAuthenticated()) return
+  redirect(officeLoginUrl('https://worldcashbox.ru/admin'))
 }
-
-
-

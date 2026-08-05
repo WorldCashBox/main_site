@@ -8,26 +8,35 @@ interface AuthContextType {
   isLoading: boolean
   login: (username: string, password: string) => Promise<boolean>
   logout: () => void
+  officeLoginUrl: string
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+const OFFICE_URL = process.env.NEXT_PUBLIC_OFFICE_URL || 'https://office.worldcashbox.ru'
+
+function buildOfficeLoginHref() {
+  const next = typeof window !== 'undefined' ? `${window.location.origin}/admin` : 'https://worldcashbox.ru/admin'
+  return `${OFFICE_URL.replace(/\/$/, '')}/login?next=${encodeURIComponent(next)}`
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [officeLoginUrl, setOfficeLoginUrl] = useState(`${OFFICE_URL}/login`)
   const router = useRouter()
 
   useEffect(() => {
-    // Проверяем наличие токена при загрузке
+    setOfficeLoginUrl(buildOfficeLoginHref())
     const checkAuth = async () => {
       try {
-        const response = await fetch('/api/admin/auth/check')
+        const response = await fetch('/api/admin/auth/check', { credentials: 'include' })
         if (response.ok) {
           setIsAuthenticated(true)
         } else {
           setIsAuthenticated(false)
         }
-      } catch (error) {
+      } catch {
         setIsAuthenticated(false)
       } finally {
         setIsLoading(false)
@@ -41,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await fetch('/api/admin/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ username, password }),
       })
 
@@ -49,14 +59,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true
       }
       return false
-    } catch (error) {
+    } catch {
       return false
     }
   }
 
   const logout = async () => {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' })
+      await fetch('/api/admin/auth/logout', { method: 'POST', credentials: 'include' })
     } catch (error) {
       console.error('Logout error:', error)
     } finally {
@@ -66,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, isLoading, login, logout, officeLoginUrl }}>
       {children}
     </AuthContext.Provider>
   )
@@ -79,6 +89,3 @@ export function useAuth() {
   }
   return context
 }
-
-
-

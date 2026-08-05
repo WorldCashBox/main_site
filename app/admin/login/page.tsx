@@ -4,15 +4,22 @@ import { useAuth } from '@/contexts/AuthContext'
 import { motion } from 'framer-motion'
 import { Lock, LogIn, User } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 function AdminLoginContent() {
 	const [username, setUsername] = useState('')
 	const [password, setPassword] = useState('')
 	const [error, setError] = useState('')
 	const [loading, setLoading] = useState(false)
-	const { login } = useAuth()
+	const [showLegacy, setShowLegacy] = useState(false)
+	const { login, isAuthenticated, isLoading, officeLoginUrl } = useAuth()
 	const router = useRouter()
+
+	useEffect(() => {
+		if (!isLoading && isAuthenticated) {
+			router.replace('/admin')
+		}
+	}, [isAuthenticated, isLoading, router])
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault()
@@ -22,9 +29,7 @@ function AdminLoginContent() {
 		const success = await login(username, password)
 
 		if (success) {
-			// Используем replace вместо push, чтобы заменить текущую страницу в истории
 			router.replace('/admin')
-			// Layout автоматически обработает редирект, но для надежности добавляем принудительный редирект
 			setTimeout(() => {
 				if (window.location.pathname === '/admin/login') {
 					window.location.href = '/admin'
@@ -56,71 +61,89 @@ function AdminLoginContent() {
 						<h1 className='text-3xl font-bold text-gray-900 mb-2'>
 							Админ-панель
 						</h1>
-						<p className='text-gray-600'>Войдите для управления сайтом</p>
+						<p className='text-gray-600'>Единый вход через Office</p>
 					</div>
 
-					<form onSubmit={handleSubmit} className='space-y-6'>
-						{error && (
-							<motion.div
-								initial={{ opacity: 0, x: -10 }}
-								animate={{ opacity: 1, x: 0 }}
-								className='bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg'
-							>
-								{error}
-							</motion.div>
-						)}
+					<a
+						href={officeLoginUrl}
+						className='w-full bg-gradient-to-r from-primary-600 to-primary-500 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center space-x-2 mb-6'
+					>
+						<LogIn className='w-5 h-5' />
+						<span>Войти через Office</span>
+					</a>
 
-						<div>
-							<label className='block text-sm font-medium text-gray-700 mb-2'>
-								Имя пользователя
-							</label>
-							<div className='relative'>
-								<User className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
-								<input
-									type='text'
-									value={username}
-									onChange={e => setUsername(e.target.value)}
-									required
-									className='w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
-									placeholder='Введите имя пользователя'
-								/>
-							</div>
-						</div>
+					<button
+						type='button'
+						className='w-full text-sm text-gray-500 underline mb-4'
+						onClick={() => setShowLegacy((v) => !v)}
+					>
+						{showLegacy ? 'Скрыть запасной вход' : 'Запасной локальный вход'}
+					</button>
 
-						<div>
-							<label className='block text-sm font-medium text-gray-700 mb-2'>
-								Пароль
-							</label>
-							<div className='relative'>
-								<Lock className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
-								<input
-									type='password'
-									value={password}
-									onChange={e => setPassword(e.target.value)}
-									required
-									className='w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
-									placeholder='Введите пароль'
-								/>
-							</div>
-						</div>
-
-						<motion.button
-							type='submit'
-							disabled={loading}
-							whileHover={{ scale: 1.02 }}
-							whileTap={{ scale: 0.98 }}
-							className='w-full bg-gradient-to-r from-primary-600 to-primary-500 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed'
-						>
-							{loading ? (
-								<span>Вход...</span>
-							) : (
-								<>
-									<LogIn className='w-5 h-5' />
-									<span>Войти</span>
-								</>
+					{showLegacy ? (
+						<form onSubmit={handleSubmit} className='space-y-6'>
+							{error && (
+								<motion.div
+									initial={{ opacity: 0, x: -10 }}
+									animate={{ opacity: 1, x: 0 }}
+									className='bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg'
+								>
+									{error}
+								</motion.div>
 							)}
-						</motion.button>
-					</form>
+
+							<div>
+								<label className='block text-sm font-medium text-gray-700 mb-2'>
+									Имя пользователя
+								</label>
+								<div className='relative'>
+									<User className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
+									<input
+										type='text'
+										value={username}
+										onChange={e => setUsername(e.target.value)}
+										required
+										className='w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+										placeholder='Введите имя пользователя'
+									/>
+								</div>
+							</div>
+
+							<div>
+								<label className='block text-sm font-medium text-gray-700 mb-2'>
+									Пароль
+								</label>
+								<div className='relative'>
+									<Lock className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
+									<input
+										type='password'
+										value={password}
+										onChange={e => setPassword(e.target.value)}
+										required
+										className='w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+										placeholder='Введите пароль'
+									/>
+								</div>
+							</div>
+
+							<motion.button
+								type='submit'
+								disabled={loading}
+								whileHover={{ scale: 1.02 }}
+								whileTap={{ scale: 0.98 }}
+								className='w-full bg-gray-800 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed'
+							>
+								{loading ? (
+									<span>Вход...</span>
+								) : (
+									<>
+										<LogIn className='w-5 h-5' />
+										<span>Локальный вход</span>
+									</>
+								)}
+							</motion.button>
+						</form>
+					) : null}
 				</div>
 			</motion.div>
 		</div>

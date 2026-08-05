@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import { isAdminAuthenticated } from '@/lib/office-auth'
 import { randomUUID } from 'crypto'
 import { getBridgeChat, upsertBridgeMessage } from '@/lib/wazzup-bridge-store'
 import { wazzupSendMessage } from '@/lib/wazzup-client'
 import { addSabyCrmEvent } from '@/lib/saby-crm-bridge'
 
 async function requireAdmin() {
-  const cookieStore = await cookies()
-  return Boolean(cookieStore.get('admin_token'))
+  return await isAdminAuthenticated()
 }
 
 export async function POST(request: NextRequest) {

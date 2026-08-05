@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { cookies } from 'next/headers'
+import { isAdminAuthenticated } from '@/lib/office-auth'
 
 interface Promotion {
   id: number
@@ -15,9 +16,7 @@ interface Promotion {
 }
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_token')
-  return !!token
+  return await isAdminAuthenticated()
 }
 
 const promotionsFilePath = join(process.cwd(), 'data', 'promotions.json')

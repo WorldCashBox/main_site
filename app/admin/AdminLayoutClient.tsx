@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth()
+  const { isAuthenticated, isLoading, officeLoginUrl } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
 
@@ -17,9 +17,9 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     }
 
     if (pathname !== '/admin/login' && !isLoading && !isAuthenticated) {
-      router.push('/admin/login')
+      window.location.href = officeLoginUrl
     }
-  }, [isAuthenticated, isLoading, router, pathname])
+  }, [isAuthenticated, isLoading, router, pathname, officeLoginUrl])
 
   if (pathname === '/admin/login') {
     return <>{children}</>

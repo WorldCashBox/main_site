@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { writeFile, mkdir } from 'fs/promises'
 import { join } from 'path'
 import { cookies } from 'next/headers'
+import { isAdminAuthenticated } from '@/lib/office-auth'
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_token')
-  return !!token
+  return await isAdminAuthenticated()
 }
 
 export async function POST(request: NextRequest) {

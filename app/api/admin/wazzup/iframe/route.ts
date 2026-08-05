@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import { isAdminAuthenticated } from '@/lib/office-auth'
 import { wazzupCreateIframe } from '@/lib/wazzup-client'
 
 async function requireAdmin() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_token')
-  return Boolean(token)
+  return await isAdminAuthenticated()
 }
 
 /**

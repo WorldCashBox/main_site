@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import { isAdminAuthenticated } from '@/lib/office-auth'
 import {
   assertUniqueCategoryId,
   countProductsByCategory,
@@ -10,9 +11,7 @@ import {
 } from '@/lib/categories-server'
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_token')
-  return !!token
+  return await isAdminAuthenticated()
 }
 
 export async function PUT(

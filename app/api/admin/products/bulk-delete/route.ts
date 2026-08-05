@@ -2,12 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { cookies } from 'next/headers'
+import { isAdminAuthenticated } from '@/lib/office-auth'
 import { Product } from '@/data/products'
 
 async function checkAuth() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_token')
-  return !!token
+  return await isAdminAuthenticated()
 }
 
 const productsJsonPath = join(process.cwd(), 'data', 'products.json')

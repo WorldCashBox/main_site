@@ -1,20 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
+import { NextResponse } from 'next/server'
+import { isAdminAuthenticated } from '@/lib/office-auth'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get('admin_token')
-
-    if (token) {
+    if (await isAdminAuthenticated()) {
       return NextResponse.json({ authenticated: true })
     }
-
     return NextResponse.json({ authenticated: false }, { status: 401 })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ authenticated: false }, { status: 401 })
   }
 }
-
-
-
