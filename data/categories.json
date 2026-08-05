@@ -1,0 +1,88 @@
+[
+  {
+    "id": "equipment",
+    "name": "Оборудование",
+    "icon": "🖥️",
+    "order": 0,
+    "subcategories": [
+      { "id": "drawers", "name": "Денежные ящики", "order": 0 },
+      { "id": "fiscal_registrars", "name": "Фискальные регистраторы", "order": 1 },
+      { "id": "smart_cash_registers", "name": "Онлайн-кассы / Смарт-кассы", "order": 2 },
+      { "id": "printers", "name": "Принтеры чеков и этикеток", "order": 3 },
+      { "id": "scanners", "name": "Сканеры штрих-кода", "order": 4 },
+      { "id": "weights", "name": "Весы", "order": 5 },
+      { "id": "pos", "name": "POS-системы", "order": 6 },
+      { "id": "acquiring", "name": "Эквайринг", "order": 7 },
+      { "id": "terminals", "name": "Банковские терминалы / Пинпады", "order": 8 },
+      { "id": "tsd", "name": "ТСД (Терминалы сбора данных)", "order": 9 },
+      { "id": "ups", "name": "ИБП / Блоки питания", "order": 10 },
+      { "id": "rfid", "name": "RFID-считыватели", "order": 11 },
+      { "id": "rf_modules", "name": "POS-коммутаторы", "order": 12 },
+      { "id": "pos_keyboards", "name": "POS-клавиатуры", "order": 13 },
+      { "id": "banknote", "name": "Счетчики и детекторы банкнот", "order": 14 },
+      { "id": "banknote_counters", "name": "Счетчики банкнот", "order": 15 },
+      { "id": "banknote_detectors", "name": "Детекторы банкнот", "order": 16 },
+      { "id": "fiscal_storage", "name": "Фискальные накопители", "order": 17 },
+      { "id": "staff_call", "name": "Системы вызова персонала", "order": 18 }
+    ]
+  },
+  {
+    "id": "consumables",
+    "name": "Расходные материалы",
+    "icon": "📄",
+    "order": 1,
+    "subcategories": [
+      { "id": "consumables_for_printers", "name": "Расходные материалы для принтеров", "order": 0 },
+      { "id": "consumables_for_scanners", "name": "Расходные материалы для сканеров", "order": 1 },
+      { "id": "consumables_for_scales", "name": "Расходные материалы для весов", "order": 2 },
+      { "id": "printers", "name": "Расходные материалы для принтеров (legacy)", "order": 3 }
+    ]
+  },
+  {
+    "id": "software",
+    "name": "Программное обеспечение",
+    "icon": "💾",
+    "order": 2,
+    "subcategories": [
+      { "id": "saby", "name": "Saby (СБИС)", "order": 0 },
+      { "id": "accounting", "name": "Товароучетные системы", "order": 1 },
+      { "id": "crm", "name": "CRM системы", "order": 2 },
+      { "id": "restaurant", "name": "Для ресторанов", "order": 3 },
+      { "id": "cloud", "name": "Облачные решения", "order": 4 },
+      { "id": "datamobile", "name": "DataMobile", "order": 5 },
+      { "id": "1c", "name": "1С", "order": 6 },
+      { "id": "kleverens", "name": "Клеверенс", "order": 7 },
+      { "id": "dalion", "name": "Далион", "order": 8 },
+      { "id": "frontol", "name": "Frontol", "order": 9 },
+      { "id": "electronic_delivery", "name": "Электронная поставка", "order": 10 },
+      { "id": "software_ofd", "name": "ОФД / Фискальные сервисы", "order": 11 },
+      { "id": "software_box", "name": "Коробочное ПО", "order": 12 }
+    ]
+  },
+  {
+    "id": "video",
+    "name": "Видеонаблюдение",
+    "icon": "📹",
+    "order": 3,
+    "subcategories": [
+      { "id": "cameras", "name": "Камеры видеонаблюдения", "order": 0 },
+      { "id": "accessories", "name": "Аксессуары", "order": 1 },
+      { "id": "mounting", "name": "Монтаж", "order": 2 },
+      { "id": "brackets", "name": "Кронштейны", "order": 3 },
+      { "id": "ups", "name": "ИБП", "order": 4 },
+      { "id": "batteries", "name": "Аккумуляторы", "order": 5 },
+      { "id": "storage", "name": "Хранилища", "order": 6 }
+    ]
+  },
+  {
+    "id": "services",
+    "name": "Услуги",
+    "icon": "🔧",
+    "order": 4,
+    "subcategories": [
+      { "id": "marking", "name": "Маркировка", "order": 0 },
+      { "id": "automation", "name": "Автоматизация", "order": 1 },
+      { "id": "consulting", "name": "Консультации", "order": 2 }
+    ]
+  }
+]

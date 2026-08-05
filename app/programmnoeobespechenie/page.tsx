@@ -6,20 +6,7 @@ import { Code, Cloud, Shield, BarChart3, CheckCircle, Search, ArrowRight } from 
 import { Product } from '@/data/products'
 import ProductCard from '@/components/ProductCard'
 import { useAssistant } from '@/contexts/AssistantContext'
-
-const softwareCategories = [
-  { id: 'all', name: 'Все программы' },
-  { id: 'accounting', name: 'Товароучетные системы' },
-  { id: 'crm', name: 'CRM системы' },
-  { id: 'restaurant', name: 'Для ресторанов' },
-  { id: 'cloud', name: 'Облачные решения' },
-  { id: 'datamobile', name: 'DataMobile' },
-  { id: '1c', name: '1С' },
-  { id: 'kleverens', name: 'Клеверенс' },
-  { id: 'dalion', name: 'Далион' },
-  { id: 'frontol', name: 'Frontol' },
-  { id: 'electronic_delivery', name: 'Электронная поставка' },
-]
+import { CategorySubcategory } from '@/lib/categories-types'
 
 const features = [
   {
@@ -46,17 +33,33 @@ const features = [
 
 export default function SoftwarePage() {
   const [products, setProducts] = useState<Product[]>([])
+  const [softwareFilters, setSoftwareFilters] = useState<
+    { id: string; name: string }[]
+  >([{ id: 'all', name: 'Все программы' }])
   const [loading, setLoading] = useState(true)
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const { openAssistant } = useAssistant()
 
   useEffect(() => {
-    const loadProductsData = async () => {
+    const loadData = async () => {
       try {
-        const { loadProducts } = await import('@/lib/products')
-        const productsData = await loadProducts()
+        const [productsModule, categoriesRes] = await Promise.all([
+          import('@/lib/products'),
+          fetch('/api/categories'),
+        ])
+        const productsData = await productsModule.loadProducts()
         setProducts(productsData)
+
+        const categoriesData = await categoriesRes.json()
+        const software = (categoriesData.categories || []).find(
+          (c: { id: string }) => c.id === 'software'
+        )
+        const subs: CategorySubcategory[] = software?.subcategories || []
+        setSoftwareFilters([
+          { id: 'all', name: 'Все программы' },
+          ...subs.map((s) => ({ id: s.id, name: s.name })),
+        ])
       } catch (error) {
         console.error('Error loading products:', error)
         setProducts([])
@@ -64,7 +67,7 @@ export default function SoftwarePage() {
         setLoading(false)
       }
     }
-    loadProductsData()
+    loadData()
   }, [])
 
   const softwareProducts = products.filter(p => p.category === 'software')
@@ -155,7 +158,7 @@ export default function SoftwarePage() {
 
           {/* Categories */}
           <div className="flex flex-wrap gap-3">
-            {softwareCategories.map((category) => (
+            {softwareFilters.map((category) => (
               <motion.button
                 key={category.id}
                 whileHover={{ scale: 1.05 }}

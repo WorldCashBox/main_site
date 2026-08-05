@@ -1,8 +1,8 @@
 export interface Product {
   id: string
   name: string
-  category: 'equipment' | 'consumables' | 'software' | 'video' | 'services'
-  subcategory?: string // Подкатегория товара (например: 'drawers', 'printers', 'scanners', 'smart', 'pos', 'weights', 'tsd', 'terminals', 'cameras', 'ups', 'rfid', 'rf_modules', 'pos_keyboards', 'software_ofd', 'software_box', 'banknote_counters', 'banknote_detectors', 'fiscal_storage')
+  category: string
+  subcategory?: string
   price?: number
   image?: string
   images?: string[] // Массив изображений для разных ракурсов (3D эффект)
@@ -22,6 +22,7 @@ export interface Product {
 // Статические товары удалены - все товары теперь управляются через админ панель
 export const products: Product[] = []
 
+/** Fallback для клиентских компонентов; источник правды — data/categories.json */
 export const categories = [
   { id: 'equipment', name: 'Оборудование', icon: '🖥️' },
   { id: 'consumables', name: 'Расходные материалы', icon: '📄' },
@@ -30,6 +31,7 @@ export const categories = [
   { id: 'services', name: 'Услуги', icon: '🔧' },
 ]
 
+/** @deprecated Используйте data/categories.json через /api/categories */
 export const subcategories: Record<string, string[]> = {
   equipment: [
     'drawers',
@@ -53,6 +55,7 @@ export const subcategories: Record<string, string[]> = {
     'consumables_for_scales',
   ],
   software: [
+    'saby',
     'accounting',
     'crm',
     'restaurant',

@@ -10,6 +10,7 @@ import {
   Image as ImageIcon, 
   LogOut,
   MessageSquare,
+  FolderTree,
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 
@@ -20,6 +21,7 @@ export default function AdminSidebar() {
   const menuItems = [
     { href: '/admin', label: 'Дашборд', icon: LayoutDashboard },
     { href: '/admin/products', label: 'Товары', icon: Package },
+    { href: '/admin/categories', label: 'Категории', icon: FolderTree },
     { href: '/admin/promotions', label: 'Акции', icon: Tag },
     { href: '/admin/images', label: 'Изображения', icon: ImageIcon },
     { href: '/admin/wazzup', label: 'Мессенджеры', icon: MessageSquare },

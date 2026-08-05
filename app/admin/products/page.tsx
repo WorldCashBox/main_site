@@ -5,11 +5,12 @@ import AdminSidebar from '@/components/admin/AdminSidebar'
 import { Plus, Edit, Trash2, Search, RefreshCw, CheckSquare, Square, Filter, Download, FileSpreadsheet } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Product } from '@/data/products'
-import { categories } from '@/data/products'
 import ProductForm from '@/components/admin/ProductForm'
+import { Category } from '@/lib/categories-types'
 
 export default function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
@@ -22,6 +23,7 @@ export default function AdminProducts() {
 
   useEffect(() => {
     loadProducts()
+    loadCategories()
   }, [])
 
   // Сбрасываем выделение при изменении фильтров
@@ -39,6 +41,16 @@ export default function AdminProducts() {
       console.error('Error loading products:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const loadCategories = async () => {
+    try {
+      const response = await fetch('/api/categories')
+      const data = await response.json()
+      setCategories(data.categories || [])
+    } catch (error) {
+      console.error('Error loading categories:', error)
     }
   }
 

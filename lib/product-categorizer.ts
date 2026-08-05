@@ -24,7 +24,8 @@ const categoryKeywords: Record<string, string[]> = {
     'система', 'system', 'crm', 'erp', '1с', '1c', 'битрикс', 'bitrix',
     'datamobile', 'клеверенс', 'kleverens', 'далион', 'dalion',
     'frontol', 'фронтол', 'электронная', 'поставка', 'delivery',
-    'лицензия', 'license', 'подписка', 'subscription'
+    'лицензия', 'license', 'подписка', 'subscription',
+    'saby', 'sbys', 'сбис', 'sbis'
   ],
   video: [
     'камера', 'camera', 'видео', 'video', 'наблюдение', 'surveillance',
@@ -80,6 +81,7 @@ const subcategoryKeywords: Record<string, Record<string, string[]>> = {
     ]
   },
   software: {
+    'saby': ['saby', 'sbys', 'сбис', 'sbis'],
     'datamobile': ['datamobile', 'датамобайл', 'дата мобайл'],
     '1c': ['1с', '1c', 'одинс', 'one c'],
     'kleverens': ['клеверенс', 'kleverens', 'клевер'],
@@ -138,7 +140,8 @@ export function detectCategory(productName: string): Product['category'] {
     'система', 'system', 'crm', 'erp', '1с', '1c', 'битрикс', 'bitrix',
     'datamobile', 'клеверенс', 'kleverens', 'далион', 'dalion',
     'frontol', 'фронтол', 'электронная поставка', 'delivery',
-    'лицензия', 'license', 'подписка', 'subscription', 'офд', 'ofd'
+    'лицензия', 'license', 'подписка', 'subscription', 'офд', 'ofd',
+    'saby', 'sbys', 'сбис', 'sbis'
   ]
   
   // ПРИОРИТЕТ 4: Видеонаблюдение

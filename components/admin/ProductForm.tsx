@@ -4,50 +4,12 @@ import { useState, useEffect } from 'react'
 import { X, Upload, Image as ImageIcon } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Product } from '@/data/products'
+import { Category } from '@/lib/categories-types'
 
 interface ProductFormProps {
   product?: Product | null
   onClose: () => void
   onSave: () => void
-}
-
-// Маппинг категорий на подкатегории
-const subcategoriesByCategory: Record<string, { value: string; label: string }[]> = {
-  equipment: [
-    { value: 'drawers', label: 'Денежные ящики' },
-    { value: 'fiscal_registrars', label: 'Фискальные регистраторы' },
-    { value: 'smart_cash_registers', label: 'Онлайн-кассы / Смарт-кассы' },
-    { value: 'printers', label: 'Принтеры чеков и этикеток' },
-    { value: 'scanners', label: 'Сканеры штрих-кода' },
-    { value: 'weights', label: 'Весы' },
-    { value: 'pos', label: 'POS-системы' },
-    { value: 'terminals', label: 'Банковские терминалы / Пинпады' },
-    { value: 'tsd', label: 'ТСД (Терминалы сбора данных)' },
-    { value: 'ups', label: 'ИБП / Блоки питания' },
-    { value: 'rfid', label: 'RFID-считыватели' },
-    { value: 'rf_modules', label: 'POS-коммутаторы' },
-    { value: 'pos_keyboards', label: 'POS-клавиатуры' },
-    { value: 'banknote_counters', label: 'Счетчики банкнот' },
-    { value: 'banknote_detectors', label: 'Детекторы банкнот' },
-    { value: 'fiscal_storage', label: 'Фискальные накопители' },
-  ],
-  consumables: [
-    { value: 'printers', label: 'Расходные материалы для принтеров' },
-  ],
-  software: [
-    { value: 'software_ofd', label: 'ОФД / Фискальные сервисы' },
-    { value: 'software_box', label: 'Коробочное ПО' },
-    { value: 'datamobile', label: 'DataMobile' },
-    { value: '1c', label: '1С' },
-    { value: 'kleverens', label: 'Клеверенс' },
-    { value: 'dalion', label: 'Далион' },
-    { value: 'frontol', label: 'Frontol' },
-    { value: 'electronic_delivery', label: 'Электронная поставка' },
-  ],
-  video: [
-    { value: 'cameras', label: 'Камеры видеонаблюдения' },
-  ],
-  services: [],
 }
 
 export default function ProductForm({ product, onClose, onSave }: ProductFormProps) {
@@ -64,6 +26,20 @@ export default function ProductForm({ product, onClose, onSave }: ProductFormPro
   })
   const [featureInput, setFeatureInput] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [categories, setCategories] = useState<Category[]>([])
+
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const response = await fetch('/api/categories')
+        const data = await response.json()
+        setCategories(data.categories || [])
+      } catch (error) {
+        console.error('Error loading categories:', error)
+      }
+    }
+    loadCategories()
+  }, [])
 
   useEffect(() => {
     if (product) {
@@ -74,6 +50,12 @@ export default function ProductForm({ product, onClose, onSave }: ProductFormPro
       })
     }
   }, [product])
+
+  const selectedCategory =
+    categories.find((c) => c.id === formData.category) ||
+    categories[0]
+
+  const subcategoryOptions = selectedCategory?.subcategories || []
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -315,25 +297,31 @@ export default function ProductForm({ product, onClose, onSave }: ProductFormPro
               <select
                 value={formData.category}
                 onChange={(e) => {
-                  const newCategory = e.target.value as Product['category']
+                  const newCategory = e.target.value
                   setFormData({ 
                     ...formData, 
                     category: newCategory,
-                    subcategory: undefined // Сбрасываем подкатегорию при смене категории
+                    subcategory: undefined
                   })
                 }}
                 required
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
-                <option value="equipment">Оборудование</option>
-                <option value="consumables">Расходные материалы</option>
-                <option value="software">Программное обеспечение</option>
-                <option value="video">Видеонаблюдение</option>
-                <option value="services">Услуги</option>
+                {categories.length === 0 ? (
+                  <option value={formData.category || 'equipment'}>
+                    Загрузка…
+                  </option>
+                ) : (
+                  categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
-            {subcategoriesByCategory[formData.category || 'equipment']?.length > 0 && (
+            {subcategoryOptions.length > 0 && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Подкатегория
@@ -344,9 +332,9 @@ export default function ProductForm({ product, onClose, onSave }: ProductFormPro
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
                 >
                   <option value="">Не выбрано</option>
-                  {subcategoriesByCategory[formData.category || 'equipment'].map((subcat) => (
-                    <option key={subcat.value} value={subcat.value}>
-                      {subcat.label}
+                  {subcategoryOptions.map((subcat) => (
+                    <option key={subcat.id} value={subcat.id}>
+                      {subcat.name}
                     </option>
                   ))}
                 </select>
