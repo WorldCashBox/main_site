@@ -3,6 +3,10 @@ import { readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { cookies } from 'next/headers'
 import { Product } from '@/data/products'
+import {
+  clearOtherVariantDefaults,
+  pickVariantFields,
+} from '@/lib/product-variants'
 
 async function checkAuth() {
   const cookieStore = await cookies()
@@ -23,26 +27,28 @@ export async function PUT(
 
   try {
     const productData: any = await request.json()
-    
+    const variantFields = pickVariantFields(productData)
+
     // Нормализуем данные товара
     const updatedProduct: Product = {
       id: params.id,
       name: productData.name || '',
       category: productData.category || 'equipment',
-      subcategory: productData.subcategory && productData.subcategory.trim() !== '' 
-        ? productData.subcategory 
+      subcategory: productData.subcategory && productData.subcategory.trim() !== ''
+        ? productData.subcategory
         : undefined,
-      price: productData.price !== undefined && productData.price !== null && productData.price !== '' 
-        ? Number(productData.price) 
+      price: productData.price !== undefined && productData.price !== null && productData.price !== ''
+        ? Number(productData.price)
         : undefined,
       description: productData.description || '',
       features: Array.isArray(productData.features) ? productData.features : [],
       image: productData.image || undefined,
       images: Array.isArray(productData.images) ? productData.images : [],
       specifications: productData.specifications || undefined,
+      ...variantFields,
       // Поля для интеграции с СБИС
       sbisId: productData.sbisId && (typeof productData.sbisId === 'string' || typeof productData.sbisId === 'number')
-        ? (typeof productData.sbisId === 'string' && productData.sbisId.trim() !== '' 
+        ? (typeof productData.sbisId === 'string' && productData.sbisId.trim() !== ''
             ? productData.sbisId.trim().replace(/\/+$/, '') // Убираем лишние слэши в конце
             : productData.sbisId)
         : undefined,
@@ -52,8 +58,8 @@ export async function PUT(
       priceUpdatedAt: productData.priceUpdatedAt && typeof productData.priceUpdatedAt === 'string'
         ? productData.priceUpdatedAt
         : undefined,
-      stock: productData.stock !== undefined && productData.stock !== null && productData.stock !== '' 
-        ? Number(productData.stock) 
+      stock: productData.stock !== undefined && productData.stock !== null && productData.stock !== ''
+        ? Number(productData.stock)
         : undefined,
       inStock: productData.inStock !== undefined && productData.inStock !== null
         ? Boolean(productData.inStock)
@@ -65,7 +71,7 @@ export async function PUT(
         ? productData.sbisWarehouseId.trim()
         : undefined,
     }
-    
+
     let products: Product[] = []
     try {
       const content = await readFile(productsJsonPath, 'utf-8')
@@ -73,16 +79,20 @@ export async function PUT(
     } catch {
       products = []
     }
-    
+
     const index = products.findIndex(p => p.id === params.id)
     if (index === -1) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 })
     }
 
     products[index] = updatedProduct
-    
+
+    if (updatedProduct.variantGroupId && updatedProduct.isVariantDefault) {
+      clearOtherVariantDefaults(products, updatedProduct.variantGroupId, updatedProduct.id)
+    }
+
     await writeFile(productsJsonPath, JSON.stringify(products, null, 2), 'utf-8')
-    
+
     return NextResponse.json({ success: true, product: products[index] })
   } catch (error) {
     console.error('Error updating product:', error)
@@ -107,15 +117,14 @@ export async function DELETE(
     } catch {
       products = []
     }
-    
+
     products = products.filter(p => p.id !== params.id)
-    
+
     await writeFile(productsJsonPath, JSON.stringify(products, null, 2), 'utf-8')
-    
+
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Error deleting product:', error)
     return NextResponse.json({ error: 'Failed to delete product' }, { status: 500 })
   }
 }
-

@@ -9,6 +9,12 @@ export interface Product {
   description: string
   features: string[]
   specifications?: Record<string, string>
+  /** Общая группа модификаций (тарифы / виды), задаётся вручную */
+  variantGroupId?: string
+  /** Короткая подпись в списке модификаций («1 месяц») */
+  variantLabel?: string
+  /** Открывать этот SKU из каталога / выбирать по умолчанию */
+  isVariantDefault?: boolean
   // Поля для интеграции с СБИС
   sbisId?: string | number // ID товара в СБИС (артикул или идентификатор)
   sbisPriceListId?: number // ID прайс-листа в СБИС

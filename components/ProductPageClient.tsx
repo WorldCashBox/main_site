@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
@@ -12,12 +12,14 @@ import {
   Package,
   Truck,
   Shield,
+  ChevronDown,
 } from 'lucide-react'
 import { Product, categories } from '@/data/products'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import RequestForm from '@/components/RequestForm'
 import { trackProductDetail } from '@/lib/yandex-metrika'
+import { variantDisplayTitle } from '@/lib/product-variants'
 
 const categoryIcons: Record<string, string> = {
   equipment: '',
@@ -27,16 +29,32 @@ const categoryIcons: Record<string, string> = {
   services: '',
 }
 
+const VISIBLE_VARIANTS = 3
+
 type ProductPageClientProps = {
   product: Product
+  variants?: Product[]
 }
 
-export default function ProductPageClient({ product }: ProductPageClientProps) {
+export default function ProductPageClient({
+  product,
+  variants = [],
+}: ProductPageClientProps) {
   const router = useRouter()
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [showForm, setShowForm] = useState(false)
+  const [showAllVariants, setShowAllVariants] = useState(false)
   const { addToCart } = useCart()
   const { showToast } = useToast()
+
+  const siblingVariants = useMemo(() => {
+    if (variants.length > 1) return variants
+    return []
+  }, [variants])
+
+  const visibleVariants = showAllVariants
+    ? siblingVariants
+    : siblingVariants.slice(0, VISIBLE_VARIANTS)
 
   const handleAddToCart = () => {
     addToCart(product, 1, (message) => {
@@ -48,8 +66,18 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
     trackProductDetail(product)
   }, [product])
 
+  useEffect(() => {
+    setSelectedImageIndex(0)
+    setShowAllVariants(false)
+  }, [product.id])
+
   const handleOrder = () => {
     setShowForm(true)
+  }
+
+  const handleSelectVariant = (variant: Product) => {
+    if (variant.id === product.id) return
+    router.replace(`/products/${variant.id}`)
   }
 
   const allImages = (() => {
@@ -167,13 +195,87 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
               </div>
             )}
 
-            <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900">
+            <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 text-balance">
               {product.name}
             </h1>
 
+            {siblingVariants.length > 1 && (
+              <div className="space-y-3">
+                <h2 className="text-lg font-bold text-gray-900">Модификации</h2>
+                <div
+                  className="rounded-2xl border border-gray-200 bg-white overflow-hidden divide-y divide-gray-100"
+                  role="radiogroup"
+                  aria-label="Модификации товара"
+                >
+                  {visibleVariants.map((variant) => {
+                    const selected = variant.id === product.id
+                    const subtitleParts = [
+                      variant.sbisId ? String(variant.sbisId) : null,
+                      variant.variantLabel && variant.variantLabel !== variant.name
+                        ? variant.name
+                        : null,
+                    ].filter(Boolean)
+
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => handleSelectVariant(variant)}
+                        className={`w-full text-left px-4 py-3.5 flex gap-3 items-start transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600 ${
+                          selected
+                            ? 'bg-primary-50/70'
+                            : 'hover:bg-gray-50'
+                        }`}
+                      >
+                        <span
+                          className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                            selected
+                              ? 'border-primary-600'
+                              : 'border-gray-300'
+                          }`}
+                          aria-hidden
+                        >
+                          {selected && (
+                            <span className="h-2.5 w-2.5 rounded-full bg-primary-600" />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold text-gray-900 text-pretty">
+                            {variantDisplayTitle(variant)}
+                          </span>
+                          {subtitleParts.length > 0 && (
+                            <span className="mt-0.5 block text-sm text-gray-500">
+                              {subtitleParts.join(', ')}
+                            </span>
+                          )}
+                          {variant.price !== undefined && (
+                            <span className="mt-1.5 block text-base font-bold tabular-nums text-gray-900">
+                              {variant.price.toLocaleString('ru-RU')} ₽
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                {siblingVariants.length > VISIBLE_VARIANTS && !showAllVariants && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllVariants(true)}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-800"
+                  >
+                    Все модификации ({siblingVariants.length})
+                    <ChevronDown className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="space-y-4">
               {product.price !== undefined && (
-                <div className="text-5xl font-extrabold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent">
+                <div className="text-5xl font-extrabold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent tabular-nums">
                   {product.id === 'bitrix24' ? 'От ' : ''}
                   {product.price.toLocaleString('ru-RU')} ₽
                 </div>
@@ -219,7 +321,7 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
             </div>
 
             <div className="prose max-w-none">
-              <p className="text-lg text-gray-700 leading-relaxed">
+              <p className="text-lg text-gray-700 leading-relaxed text-pretty">
                 {product.id === 'bitrix24' ? (
                   <>
                     CRM система для управления бизнесом.{' '}

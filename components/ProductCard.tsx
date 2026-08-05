@@ -7,9 +7,10 @@ import { Product } from '@/data/products'
 import { useState, useRef, useEffect } from 'react'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
+import { CatalogProduct } from '@/lib/product-variants'
 
 interface ProductCardProps {
-  product: Product
+  product: Product | CatalogProduct
   onSelect?: () => void
   addToCartMode?: boolean
 }
@@ -59,6 +60,9 @@ const generateImageViews = (image?: string): string[] => {
 }
 
 export default function ProductCard({ product, onSelect, addToCartMode = false }: ProductCardProps) {
+  const catalogMeta = product as CatalogProduct
+  const priceFrom = !!catalogMeta.catalogPriceFrom || product.id === 'bitrix24'
+  const variantCount = catalogMeta.catalogVariantCount || 1
   const [isHovered, setIsHovered] = useState(false)
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 })
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
@@ -313,7 +317,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
               whileHover={{ scale: 1.05 }}
               className="text-2xl font-extrabold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent"
             >
-              {product.id === 'bitrix24' ? 'От ' : ''}{product.price.toLocaleString('ru-RU')} ₽
+              {priceFrom ? 'От ' : ''}{product.price.toLocaleString('ru-RU')} ₽
             </motion.div>
           )}
           {/* Индикатор наличия товара (не показываем для услуг) */}
@@ -335,6 +339,12 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
             </div>
           )}
         </div>
+
+        {variantCount > 1 && (
+          <div className="mb-3 text-xs font-semibold text-primary-700 bg-primary-50 border border-primary-100 rounded-lg px-2.5 py-1 inline-block">
+            {variantCount} вариант{variantCount === 1 ? '' : variantCount < 5 ? 'а' : 'ов'}
+          </div>
+        )}
 
         <div className="space-y-1.5 mb-4">
           {product.features.slice(0, 2).map((feature, index) => (

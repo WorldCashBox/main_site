@@ -3,6 +3,10 @@ import { readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { cookies } from 'next/headers'
 import { Product } from '@/data/products'
+import {
+  clearOtherVariantDefaults,
+  pickVariantFields,
+} from '@/lib/product-variants'
 
 // Проверка аутентификации
 async function checkAuth() {
@@ -67,6 +71,7 @@ export async function POST(request: NextRequest) {
     }
     
     // Нормализуем данные товара
+    const variantFields = pickVariantFields(productData)
     const product: Product = {
       id: productData.id || `product-${Date.now()}`,
       name: (productData.name || '').trim(),
@@ -86,6 +91,7 @@ export async function POST(request: NextRequest) {
       specifications: productData.specifications && typeof productData.specifications === 'object' 
         ? productData.specifications 
         : undefined,
+      ...variantFields,
       // Поля для интеграции с СБИС
       sbisId: productData.sbisId && (typeof productData.sbisId === 'string' || typeof productData.sbisId === 'number')
         ? (typeof productData.sbisId === 'string' && productData.sbisId.trim() !== '' ? productData.sbisId.trim() : productData.sbisId)
@@ -141,6 +147,10 @@ export async function POST(request: NextRequest) {
       // Добавляем новый товар
       products.push(product)
       console.log('Added new product:', product.id)
+    }
+
+    if (product.variantGroupId && product.isVariantDefault) {
+      clearOtherVariantDefaults(products, product.variantGroupId, product.id)
     }
 
     // Сохраняем в JSON с явной синхронизацией

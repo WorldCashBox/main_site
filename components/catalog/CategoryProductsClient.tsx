@@ -11,6 +11,7 @@ import CatalogOrderPanel from '@/components/catalog/CatalogOrderPanel'
 import { Product } from '@/data/products'
 import { CatalogPageConfig } from '@/lib/catalog-pages'
 import { getGeoDefinition } from '@/lib/seo/geo-definitions'
+import { collapseProductsForCatalog } from '@/lib/product-variants'
 
 type CategoryProductsClientProps = {
   config: CatalogPageConfig
@@ -33,6 +34,8 @@ export default function CategoryProductsClient({
       product.description.toLowerCase().includes(query)
     )
   })
+
+  const catalogProducts = collapseProductsForCatalog(filteredProducts)
 
   const geo = config.geoRouteKey ? getGeoDefinition(config.geoRouteKey) : undefined
 
@@ -87,9 +90,9 @@ export default function CategoryProductsClient({
           </div>
         </div>
 
-        {filteredProducts.length > 0 ? (
+        {catalogProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
-            {filteredProducts.map((product) => (
+            {catalogProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}

@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import ProductPageClient from '@/components/ProductPageClient'
 import JsonLd from '@/components/seo/JsonLd'
-import { getProductByIdServer } from '@/lib/products-server'
+import { getProductByIdServer, getProductsServer } from '@/lib/products-server'
 import {
   buildProductBreadcrumbJsonLd,
   buildProductJsonLd,
 } from '@/lib/seo/jsonld'
 import { buildProductMetadata } from '@/lib/seo/metadata'
+import { getVariantSiblings } from '@/lib/product-variants'
 
 type ProductPageProps = {
   params: { id: string }
@@ -27,17 +28,22 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
-  const product = await getProductByIdServer(params.id)
+  const products = await getProductsServer()
+  const product = products.find((item) => item.id === params.id) ?? null
 
   if (!product) {
     notFound()
   }
 
+  const variants = product.variantGroupId
+    ? getVariantSiblings(products, product)
+    : []
+
   return (
     <>
       <JsonLd data={buildProductJsonLd(product)} />
       <JsonLd data={buildProductBreadcrumbJsonLd(product)} />
-      <ProductPageClient product={product} />
+      <ProductPageClient product={product} variants={variants} />
     </>
   )
 }

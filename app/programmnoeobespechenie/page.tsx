@@ -7,6 +7,7 @@ import { Product } from '@/data/products'
 import ProductCard from '@/components/ProductCard'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { CategorySubcategory } from '@/lib/categories-types'
+import { collapseProductsForCatalog } from '@/lib/product-variants'
 
 const features = [
   {
@@ -79,6 +80,8 @@ export default function SoftwarePage() {
       product.description.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesCategory && matchesSearch
   })
+
+  const catalogProducts = collapseProductsForCatalog(filteredProducts)
 
   return (
     <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
@@ -182,19 +185,19 @@ export default function SoftwarePage() {
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600 mx-auto"></div>
             <p className="mt-4 text-gray-600">Загрузка товаров...</p>
           </div>
-        ) : filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
-            {filteredProducts.map((product, index) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <ProductCard product={product} />
-              </motion.div>
-            ))}
-          </div>
+          ) : catalogProducts.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
+              {catalogProducts.map((product, index) => (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                >
+                  <ProductCard product={product} />
+                </motion.div>
+              ))}
+            </div>
         ) : (
           <div className="text-center py-20 bg-white rounded-2xl shadow-xl">
             <Code className="w-20 h-20 text-gray-400 mx-auto mb-4" />

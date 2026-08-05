@@ -27,6 +27,7 @@ export default function ProductForm({ product, onClose, onSave }: ProductFormPro
   const [featureInput, setFeatureInput] = useState('')
   const [uploading, setUploading] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
+  const [existingVariantGroups, setExistingVariantGroups] = useState<string[]>([])
 
   useEffect(() => {
     const loadCategories = async () => {
@@ -38,7 +39,21 @@ export default function ProductForm({ product, onClose, onSave }: ProductFormPro
         console.error('Error loading categories:', error)
       }
     }
+    const loadVariantGroups = async () => {
+      try {
+        const response = await fetch('/api/admin/products')
+        const data = await response.json()
+        const groups = new Set<string>()
+        for (const p of data.products || []) {
+          if (p.variantGroupId) groups.add(p.variantGroupId)
+        }
+        setExistingVariantGroups(Array.from(groups).sort())
+      } catch (error) {
+        console.error('Error loading variant groups:', error)
+      }
+    }
     loadCategories()
+    loadVariantGroups()
   }, [])
 
   useEffect(() => {
@@ -343,6 +358,76 @@ export default function ProductForm({ product, onClose, onSave }: ProductFormPro
                 </p>
               </div>
             )}
+
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-4">
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900">Модификации (тарифы / виды)</h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  Одинаковый id группы — товары показываются одной карточкой в каталоге и списком выбора на странице.
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  ID группы модификаций
+                </label>
+                <input
+                  type="text"
+                  list="variant-group-suggestions"
+                  value={formData.variantGroupId || ''}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      variantGroupId: e.target.value.trim()
+                        ? e.target.value.trim().toLowerCase().replace(/\s+/g, '_')
+                        : undefined,
+                      isVariantDefault: e.target.value.trim()
+                        ? formData.isVariantDefault
+                        : undefined,
+                    })
+                  }
+                  placeholder="например: datamobile_markirovka"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 font-mono text-sm"
+                />
+                <datalist id="variant-group-suggestions">
+                  {existingVariantGroups.map((id) => (
+                    <option key={id} value={id} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Подпись варианта
+                </label>
+                <input
+                  type="text"
+                  value={formData.variantLabel || ''}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      variantLabel: e.target.value.trim() || undefined,
+                    })
+                  }
+                  placeholder="например: 1 месяц"
+                  disabled={!formData.variantGroupId}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-100"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={!!formData.isVariantDefault}
+                  disabled={!formData.variantGroupId}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      isVariantDefault: e.target.checked || undefined,
+                    })
+                  }
+                  className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                />
+                По умолчанию в группе (открывается из каталога)
+              </label>
+            </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">

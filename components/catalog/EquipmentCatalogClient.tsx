@@ -7,6 +7,7 @@ import { Product } from '@/data/products'
 import ProductCard from '@/components/ProductCard'
 import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
 import { useAssistant } from '@/contexts/AssistantContext'
+import { collapseProductsForCatalog } from '@/lib/product-variants'
 
 const categories = [
   { id: 'all', name: 'Все категории' },
@@ -33,6 +34,8 @@ export default function EquipmentCatalogClient({ initialProducts }: EquipmentCat
       product.description.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesCategory && matchesSearch
   })
+
+  const catalogProducts = collapseProductsForCatalog(filteredProducts)
 
   return (
     <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
@@ -112,9 +115,9 @@ export default function EquipmentCatalogClient({ initialProducts }: EquipmentCat
           <EquipmentSubcategoryGrid className="mb-8" />
         )}
 
-        {filteredProducts.length > 0 ? (
+        {catalogProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
-            {filteredProducts.map((product, index) => (
+            {catalogProducts.map((product, index) => (
               <motion.div
                 key={product.id}
                 initial={{ opacity: 0, y: 20 }}

@@ -8,6 +8,7 @@ import { categories, Product } from '@/data/products'
 import ProductCard from './ProductCard'
 import RequestForm from './RequestForm'
 import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
+import { collapseProductsForCatalog } from '@/lib/product-variants'
 
 interface ProductsCatalogProps {
   showAll?: boolean
@@ -51,10 +52,12 @@ export default function ProductsCatalog({
     return matchesCategory && matchesSearch
   })
 
+  const catalogProducts = collapseProductsForCatalog(filteredProducts)
+
   // Товары для отображения - показываем все сразу
   const displayedProducts = showAll 
-    ? filteredProducts
-    : filteredProducts.slice(0, 8)
+    ? catalogProducts
+    : catalogProducts.slice(0, 8)
 
   const handleProductSelect = (product: Product) => {
     setSelectedProduct(product)
@@ -194,7 +197,7 @@ export default function ProductsCatalog({
 
         <div className="container mx-auto px-4">
         {/* Open full catalog — home only */}
-        {!showAll && filteredProducts.length > 8 && (
+        {!showAll && catalogProducts.length > 8 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -210,7 +213,7 @@ export default function ProductsCatalog({
           </motion.div>
         )}
 
-        {filteredProducts.length === 0 && (
+        {catalogProducts.length === 0 && (
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">Товары не найдены</p>
           </div>

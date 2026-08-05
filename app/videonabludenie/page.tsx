@@ -7,6 +7,7 @@ import { Product } from '@/data/products'
 import ProductCard from '@/components/ProductCard'
 import RequestForm from '@/components/RequestForm'
 import CatalogOrderPanel from '@/components/catalog/CatalogOrderPanel'
+import { collapseProductsForCatalog } from '@/lib/product-variants'
 
 const categories = [
   { id: 'all', name: 'Все', icon: Camera },
@@ -78,6 +79,8 @@ export default function VideoSurveillancePage() {
       product.description.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesCategory && matchesSearch
   })
+
+  const catalogProducts = collapseProductsForCatalog(filteredProducts)
 
   return (
     <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
@@ -152,9 +155,9 @@ export default function VideoSurveillancePage() {
               <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600 mx-auto"></div>
               <p className="mt-4 text-gray-600">Загрузка товаров...</p>
             </div>
-          ) : filteredProducts.length > 0 ? (
+          ) : catalogProducts.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
-              {filteredProducts.map((product, index) => (
+              {catalogProducts.map((product, index) => (
                 <motion.div
                   key={product.id}
                   initial={{ opacity: 0, y: 20 }}
