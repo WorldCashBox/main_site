@@ -110,7 +110,7 @@ function chatIdNote(msg: WazzupIncomingMessage): string {
 function shouldCreateSabyLead(chatType: string): boolean {
   const raw = (
     process.env.WAZZUP_BRIDGE_SABY_CHANNELS ||
-    'max,maxgroup'
+    'max'
   ).toLowerCase()
   const allowed = raw
     .split(',')

@@ -12,7 +12,7 @@
 WAZZUP_API_KEY=...                 # тот же ключ, что в ~/.secrets/wazzup
 WAZZUP_WEBHOOK_SECRET=...          # опционально: ?secret= или заголовок x-wazzup-secret
 WAZZUP_BRIDGE_SABY=true            # false — только локальный стор, без CRM
-WAZZUP_BRIDGE_SABY_CHANNELS=max,maxgroup  # csv chatType → сделка на 1-е входящее. all/* = все. WA/TG — в Контакт-центре Saby, не здесь
+WAZZUP_BRIDGE_SABY_CHANNELS=max  # csv chatType → сделка на 1-е входящее. all/* = все. maxgroup выкл. WA/TG — в Контакт-центре Saby
 WAZZUP_BRIDGE_PLACEHOLDER_EMAIL=wazzup+lead@worldcashbox.ru
 WAZZUP_BRIDGE_PLACEHOLDER_PHONE=79000000000  # если у MAX/TG нет телефона
 
@@ -53,7 +53,7 @@ python C:\Users\Dmitry\.hub\integrations\wazzup\wazzup.py webhooks-set --uri "ht
 - Исходящие echo (`isEcho`) **не** создают новую сделку.
 - Telegram `chatId` не считается телефоном — в примечание пишется служебный ID (+ @username, если есть).
 - MAX: если есть `contact.phone` — пишем телефон; иначе служебный ID чата/группы, в поле телефона — заглушка.
-- `maxgroup` = группа в MAX (не личный клиент).
+- `maxgroup` (группы MAX) по умолчанию **не** создают сделки — только личный `max`.
 
 ## Исходящие из сделки (ограничение Saby + Wazzup)
 
