@@ -41,7 +41,8 @@ python C:\Users\Dmitry\.hub\integrations\wazzup\wazzup.py webhooks-set --uri "ht
 | `POST /api/wazzup/webhook` | приём Wazzup |
 | `GET /api/admin/wazzup/chats` | список (admin cookie) |
 | `POST /api/admin/wazzup/reply` | ответ через Wazzup API |
-| `/admin/wazzup` | UI |
+| `POST /api/admin/wazzup/iframe` | URL окна чатов Wazzup (iFrame) |
+| `/admin/wazzup` | UI: мост СБИС + вкладка «Окно Wazzup» |
 
 Стор: `data/wazzup-bridge.json` (в .gitignore).
 
