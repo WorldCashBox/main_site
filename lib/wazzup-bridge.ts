@@ -104,13 +104,13 @@ function chatIdNote(msg: WazzupIncomingMessage): string {
 
 /**
  * Каналы, для которых мост создаёт сделку на первое входящее.
- * По умолчанию только MAX — WhatsApp/Telegram уже в Контакт-центре Saby.
+ * По умолчанию: личный MAX + WhatsApp + Telegram. Группы MAX (maxgroup) — нет.
  * Ответы (echo) сделок не плодят.
  */
 function shouldCreateSabyLead(chatType: string): boolean {
   const raw = (
     process.env.WAZZUP_BRIDGE_SABY_CHANNELS ||
-    'max'
+    'max,whatsapp,wapi,telegram,tgapi'
   ).toLowerCase()
   const allowed = raw
     .split(',')
@@ -189,8 +189,9 @@ export async function processWazzupWebhookPayload(
     const enableSaby = process.env.WAZZUP_BRIDGE_SABY !== 'false'
     const idNote = chatIdNote(msg)
     const channelOk = shouldCreateSabyLead(msg.chatType)
-    // Сделка только на первое входящее по MAX (и др. из WAZZUP_BRIDGE_SABY_CHANNELS).
-    // WA/TG — в Контакт-центре Saby: ни create, ни AddEvent из моста.
+    // Сделка только на первое входящее по каналам из WAZZUP_BRIDGE_SABY_CHANNELS.
+    // Повторные сообщения того же чата → события в ту же сделку (leadId в сторе).
+    // maxgroup по умолчанию выключен.
     const createLead =
       enableSaby &&
       channelOk &&
