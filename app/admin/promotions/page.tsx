@@ -5,6 +5,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar'
 import { Plus, Edit, Trash2, Search, Calendar } from 'lucide-react'
 import { motion } from 'framer-motion'
 import PromotionForm from '@/components/admin/PromotionForm'
+import { formatPromotionDate, isPromotionActive } from '@/lib/promotion-dates'
 
 interface Promotion {
   id: number
@@ -74,10 +75,6 @@ export default function AdminPromotions() {
       return title.includes(query) || description.includes(query)
     }
   )
-
-  const isActive = (validUntil: string) => {
-    return new Date(validUntil) >= new Date()
-  }
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -157,11 +154,11 @@ export default function AdminPromotions() {
                   )}
                   {promotion.validUntil && (
                     <div className={`absolute top-4 left-4 px-3 py-1 rounded-full text-sm font-semibold ${
-                      isActive(promotion.validUntil) 
+                      isPromotionActive(promotion.validUntil) 
                         ? 'bg-green-500 text-white' 
                         : 'bg-gray-500 text-white'
                     }`}>
-                      {isActive(promotion.validUntil) ? 'Активна' : 'Завершена'}
+                      {isPromotionActive(promotion.validUntil) ? 'Активна' : 'Завершена'}
                     </div>
                   )}
                 </div>
@@ -172,7 +169,7 @@ export default function AdminPromotions() {
                   {promotion.validUntil && (
                     <div className="flex items-center text-sm text-gray-500 mb-4">
                       <Calendar className="w-4 h-4 mr-2" />
-                      <span>До: {new Date(promotion.validUntil).toLocaleDateString('ru-RU')}</span>
+                      <span>До: {formatPromotionDate(promotion.validUntil)}</span>
                     </div>
                   )}
 

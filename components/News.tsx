@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import Link from 'next/link'
 import { ArrowRight, Calendar, Tag } from 'lucide-react'
 import RequestForm from '@/components/RequestForm'
+import { formatPromotionDate, isPromotionActive } from '@/lib/promotion-dates'
 
 interface Promotion {
   id: number
@@ -29,10 +30,7 @@ export default function News() {
         if (response.ok) {
           const data = await response.json()
           const list = (data.promotions || []) as Promotion[]
-          const active = list.filter((p) => {
-            const until = new Date(`${p.validUntil}T23:59:59`)
-            return !Number.isNaN(until.getTime()) && until >= new Date()
-          })
+          const active = list.filter((p) => isPromotionActive(p.validUntil))
           setPromotions((active.length > 0 ? active : list).slice(0, 3))
         }
       } catch (error) {
@@ -142,12 +140,7 @@ export default function News() {
                 <div className="flex items-center gap-2 text-sm text-gray-500 mb-5">
                   <Calendar className="w-4 h-4 shrink-0" aria-hidden />
                   <time dateTime={item.validUntil}>
-                    до{' '}
-                    {new Date(`${item.validUntil}T12:00:00`).toLocaleDateString('ru-RU', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
+                    до {formatPromotionDate(item.validUntil)}
                   </time>
                 </div>
 

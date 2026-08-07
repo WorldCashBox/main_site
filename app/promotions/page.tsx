@@ -5,6 +5,11 @@ import { motion } from 'framer-motion'
 import { Calendar, ArrowRight, Tag, Clock } from 'lucide-react'
 import RequestForm from '@/components/RequestForm'
 import type { Product } from '@/data/products'
+import {
+  formatPromotionDate,
+  isPromotionActive,
+  promotionDaysRemaining,
+} from '@/lib/promotion-dates'
 
 interface Promotion {
   id: number
@@ -15,12 +20,6 @@ interface Promotion {
   badge?: string
   image: string
   productName?: string
-}
-
-function parseValidUntil(validUntil: string): Date {
-  // End of local day so "YYYY-MM-DD" stays active that day
-  const d = new Date(`${validUntil}T23:59:59`)
-  return Number.isNaN(d.getTime()) ? new Date(0) : d
 }
 
 function findProductForPromotion(products: Product[], promotion: Promotion): Product | undefined {
@@ -91,24 +90,6 @@ export default function PromotionsPage() {
     }
   }, [promotions])
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(`${dateString}T12:00:00`)
-    if (Number.isNaN(date.getTime())) return dateString
-    return date.toLocaleDateString('ru-RU', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    })
-  }
-
-  const getDaysRemaining = (validUntil: string) => {
-    const until = parseValidUntil(validUntil)
-    const diff = Math.ceil((until.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-    return diff > 0 ? diff : 0
-  }
-
-  const isActive = (validUntil: string) => parseValidUntil(validUntil) >= new Date()
-
   return (
     <>
       <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">
@@ -144,8 +125,8 @@ export default function PromotionsPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {promotions.map((promo, index) => {
-              const daysRemaining = getDaysRemaining(promo.validUntil)
-              const active = isActive(promo.validUntil)
+              const daysRemaining = promotionDaysRemaining(promo.validUntil)
+              const active = isPromotionActive(promo.validUntil)
 
               return (
                 <motion.div
@@ -197,7 +178,7 @@ export default function PromotionsPage() {
                         <div className="text-sm">
                           <p className="font-semibold text-gray-900">Действует до:</p>
                           <p className={active ? 'text-green-600 font-bold' : 'text-red-600'}>
-                            {formatDate(promo.validUntil)}
+                            {formatPromotionDate(promo.validUntil)}
                           </p>
                         </div>
                       </div>

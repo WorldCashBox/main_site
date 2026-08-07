@@ -73,30 +73,10 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
       const dateValue = formData.date || new Date().toISOString().split('T')[0]
       const validUntilValue = formData.validUntil || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
       
-      // Преобразуем даты в ISO формат, проверяя валидность
-      let dateISO: string
-      let validUntilISO: string
-      
-      try {
-        const dateObj = new Date(dateValue)
-        if (isNaN(dateObj.getTime())) {
-          throw new Error('Invalid date')
-        }
-        dateISO = dateObj.toISOString()
-      } catch {
-        dateISO = new Date().toISOString()
-      }
-      
-      try {
-        const validUntilObj = new Date(validUntilValue)
-        if (isNaN(validUntilObj.getTime())) {
-          throw new Error('Invalid date')
-        }
-        validUntilISO = validUntilObj.toISOString()
-      } catch {
-        validUntilISO = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-      }
-      
+      // Keep calendar dates as YYYY-MM-DD (ISO datetimes break UI that appends T12:00:00)
+      const dateISO = dateValue
+      const validUntilISO = validUntilValue
+
       const response = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
