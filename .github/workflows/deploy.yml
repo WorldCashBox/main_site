@@ -36,12 +36,19 @@ jobs:
               cp "$PROJECT_DIR/data/products.json" "$BACKUP_DIR/products.json"
               cp "$PROJECT_DIR/data/promotions.json" "$BACKUP_DIR/promotions.json"
               PRODUCTS_SIZE_BEFORE="$(wc -c < "$PROJECT_DIR/data/products.json")"
+              PROMOTIONS_SIZE_BEFORE="$(wc -c < "$PROJECT_DIR/data/promotions.json")"
               git fetch origin main
               git reset --hard origin/main
               cp "$BACKUP_DIR/products.json" "$PROJECT_DIR/data/products.json"
+              cp "$BACKUP_DIR/promotions.json" "$PROJECT_DIR/data/promotions.json"
               PRODUCTS_SIZE_AFTER="$(wc -c < "$PROJECT_DIR/data/products.json")"
               if [[ "$PRODUCTS_SIZE_BEFORE" != "$PRODUCTS_SIZE_AFTER" ]]; then
                 cp "$BACKUP_DIR/products.json" "$PROJECT_DIR/data/products.json"
+                exit 1
+              fi
+              PROMOTIONS_SIZE_AFTER="$(wc -c < "$PROJECT_DIR/data/promotions.json")"
+              if [[ "$PROMOTIONS_SIZE_BEFORE" != "$PROMOTIONS_SIZE_AFTER" ]]; then
+                cp "$BACKUP_DIR/promotions.json" "$PROJECT_DIR/data/promotions.json"
                 exit 1
               fi
               npm ci || npm install

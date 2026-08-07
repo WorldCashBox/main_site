@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
-import { cookies } from 'next/headers'
 import { isAdminAuthenticated } from '@/lib/office-auth'
 
 interface Promotion {
@@ -14,6 +13,9 @@ interface Promotion {
   image: string
   productName?: string
 }
+
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
 async function checkAuth() {
   return await isAdminAuthenticated()

@@ -12,14 +12,18 @@ echo "=== Backup data files ==="
 cp "$PROJECT_DIR/data/products.json" "$BACKUP_DIR/products.json"
 cp "$PROJECT_DIR/data/promotions.json" "$BACKUP_DIR/promotions.json"
 PRODUCTS_SIZE_BEFORE="$(wc -c < "$PROJECT_DIR/data/products.json")"
+PROMOTIONS_SIZE_BEFORE="$(wc -c < "$PROJECT_DIR/data/promotions.json")"
 
 echo "=== Pull latest code ==="
 git fetch origin main
 git reset --hard origin/main
 
-# products.json is gitignored in repo; restore from backup if reset touched it
+# Runtime CMS data: always restore after git reset (admin edits live on server)
 if [[ -f "$BACKUP_DIR/products.json" ]]; then
   cp "$BACKUP_DIR/products.json" "$PROJECT_DIR/data/products.json"
+fi
+if [[ -f "$BACKUP_DIR/promotions.json" ]]; then
+  cp "$BACKUP_DIR/promotions.json" "$PROJECT_DIR/data/promotions.json"
 fi
 
 PRODUCTS_SIZE_AFTER="$(wc -c < "$PROJECT_DIR/data/products.json")"
@@ -29,7 +33,15 @@ if [[ "$PRODUCTS_SIZE_BEFORE" != "$PRODUCTS_SIZE_AFTER" ]]; then
   exit 1
 fi
 
+PROMOTIONS_SIZE_AFTER="$(wc -c < "$PROJECT_DIR/data/promotions.json")"
+if [[ "$PROMOTIONS_SIZE_BEFORE" != "$PROMOTIONS_SIZE_AFTER" ]]; then
+  echo "ERROR: promotions.json size changed ($PROMOTIONS_SIZE_BEFORE -> $PROMOTIONS_SIZE_AFTER), restoring backup"
+  cp "$BACKUP_DIR/promotions.json" "$PROJECT_DIR/data/promotions.json"
+  exit 1
+fi
+
 echo "products.json OK ($PRODUCTS_SIZE_AFTER bytes)"
+echo "promotions.json OK ($PROMOTIONS_SIZE_AFTER bytes)"
 
 echo "=== Content Hub articles dir (runtime only, not from git) ==="
 mkdir -p "$PROJECT_DIR/data/articles"

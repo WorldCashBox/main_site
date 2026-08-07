@@ -32,6 +32,20 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
     productName: '',
   })
   const [uploading, setUploading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [dirty, setDirty] = useState(false)
+
+  const updateField = <K extends keyof Promotion>(key: K, value: Promotion[K] | string) => {
+    setDirty(true)
+    setFormData((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const requestClose = () => {
+    if (dirty && !confirm('Есть несохранённые изменения. Закрыть без сохранения?')) {
+      return
+    }
+    onClose()
+  }
 
   useEffect(() => {
     if (promotion) {
@@ -45,7 +59,9 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+    if (saving) return
+
+    setSaving(true)
     try {
       const url = promotion?.id 
         ? `/api/admin/promotions/${promotion.id}`
@@ -92,13 +108,17 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
       })
 
       if (response.ok) {
+        setDirty(false)
+        alert(promotion?.id ? 'Акция сохранена' : 'Акция создана и опубликована')
         onSave()
       } else {
-        alert('Ошибка при сохранении акции')
+        alert('Ошибка при сохранении акции. Изменения не записаны — попробуйте ещё раз.')
       }
     } catch (error) {
       console.error('Error saving promotion:', error)
-      alert('Ошибка при сохранении акции')
+      alert('Ошибка при сохранении акции. Изменения не записаны — попробуйте ещё раз.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -119,6 +139,7 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
 
       const data = await response.json()
       if (data.success && data.url) {
+        setDirty(true)
         // Используем функциональное обновление состояния для гарантии актуальности данных
         setFormData(prev => ({ ...prev, image: data.url }))
       } else {
@@ -146,7 +167,7 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
               {promotion ? 'Редактировать акцию' : 'Создать акцию'}
             </h2>
             <button
-              onClick={onClose}
+              onClick={requestClose}
               className="text-gray-400 hover:text-gray-600 transition-colors"
             >
               <X className="w-6 h-6" />
@@ -154,6 +175,9 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 space-y-6">
+            <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+              Изменения появятся на сайте только после кнопки «Сохранить» внизу формы.
+            </p>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Заголовок акции *
@@ -161,7 +185,7 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
               <input
                 type="text"
                 value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                onChange={(e) => updateField('title', e.target.value)}
                 required
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
@@ -173,7 +197,7 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
               </label>
               <textarea
                 value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                onChange={(e) => updateField('description', e.target.value)}
                 required
                 rows={4}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -188,7 +212,7 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
                 <input
                   type="date"
                   value={formData.date}
-                  onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                  onChange={(e) => updateField('date', e.target.value)}
                   required
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
                 />
@@ -200,7 +224,7 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
                 <input
                   type="date"
                   value={formData.validUntil}
-                  onChange={(e) => setFormData({ ...formData, validUntil: e.target.value })}
+                  onChange={(e) => updateField('validUntil', e.target.value)}
                   required
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
                 />
@@ -214,7 +238,7 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
               <input
                 type="text"
                 value={formData.badge || ''}
-                onChange={(e) => setFormData({ ...formData, badge: e.target.value })}
+                onChange={(e) => updateField('badge', e.target.value)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
@@ -226,7 +250,7 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
               <input
                 type="text"
                 value={formData.productName || ''}
-                onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
+                onChange={(e) => updateField('productName', e.target.value)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
@@ -263,26 +287,27 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
               <input
                 type="text"
                 value={formData.image}
-                onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                onChange={(e) => updateField('image', e.target.value)}
                 placeholder="Или введите URL изображения"
                 required
                 className="w-full mt-2 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
 
-            <div className="flex justify-end space-x-4 pt-4 border-t border-gray-200">
+            <div className="sticky bottom-0 bg-white flex justify-end space-x-4 pt-4 border-t border-gray-200">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
               >
                 Отмена
               </button>
               <button
                 type="submit"
-                className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                disabled={saving}
+                className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-60"
               >
-                Сохранить
+                {saving ? 'Сохранение…' : 'Сохранить'}
               </button>
             </div>
           </form>
