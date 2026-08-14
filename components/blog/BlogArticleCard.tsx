@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ArrowRight, Clock } from 'lucide-react'
 import ArticleTag from '@/components/blog/ArticleTag'
 import { FOCUS_RING } from '@/components/blog/BlogBreadcrumbs'
-import { coverObjectPosition, type Article } from '@/lib/articles'
+import { coverFocusStyle, type Article } from '@/lib/articles'
 import { estimateReadMinutes, formatArticleDate } from '@/lib/blog-utils'
 
 type BlogArticleCardProps = {
@@ -15,6 +15,7 @@ export default function BlogArticleCard({ article }: BlogArticleCardProps) {
   const tags = article.keywords.slice(0, 3)
   const href = `/blog/${article.slug}`
   const cover = article.coverImage
+  const focusCss = coverFocusStyle(cover)
 
   return (
     <article className="group relative flex flex-col h-full bg-white rounded-2xl border border-gray-100 shadow-lg hover:shadow-xl hover:border-primary-200 transition-all overflow-hidden">
@@ -24,8 +25,8 @@ export default function BlogArticleCard({ article }: BlogArticleCardProps) {
             src={cover.src}
             alt={cover.alt || article.title}
             fill
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            style={{ objectPosition: coverObjectPosition(cover) }}
+            className={`object-cover transition-transform duration-300 ${focusCss?.transform ? '' : 'group-hover:scale-[1.03]'}`}
+            style={focusCss}
             sizes="(max-width: 768px) 100vw, 33vw"
           />
         </Link>
