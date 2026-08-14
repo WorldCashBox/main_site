@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ArrowRight, Clock } from 'lucide-react'
 import ArticleTag from '@/components/blog/ArticleTag'
 import { FOCUS_RING } from '@/components/blog/BlogBreadcrumbs'
-import type { Article } from '@/lib/articles'
+import { coverObjectPosition, type Article } from '@/lib/articles'
 import { estimateReadMinutes, formatArticleDate } from '@/lib/blog-utils'
 
 type BlogArticleCardProps = {
@@ -25,6 +25,7 @@ export default function BlogArticleCard({ article }: BlogArticleCardProps) {
             alt={cover.alt || article.title}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            style={{ objectPosition: coverObjectPosition(cover) }}
             sizes="(max-width: 768px) 100vw, 33vw"
           />
         </Link>

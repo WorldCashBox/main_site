@@ -60,6 +60,7 @@ export async function POST(request: NextRequest) {
           coverImage: {
             src: article.coverImage.src,
             alt: article.coverImage.alt || article.title,
+            ...(article.coverImage.focus ? { focus: article.coverImage.focus } : {}),
           },
         }
       : {}),

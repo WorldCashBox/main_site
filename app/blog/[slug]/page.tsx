@@ -9,6 +9,7 @@ import ArticleContent from '@/components/seo/ArticleContent'
 import FaqSection from '@/components/seo/FaqSection'
 import JsonLd from '@/components/seo/JsonLd'
 import { getArticleBySlugServer, getArticlesServer } from '@/lib/articles-server'
+import { coverObjectPosition } from '@/lib/articles'
 import { estimateReadMinutes, formatArticleDate, getRelatedArticles, getTocItems } from '@/lib/blog-utils'
 import ArticleToc from '@/components/blog/ArticleToc'
 import { buildArticleJsonLd, buildFaqJsonLd } from '@/lib/seo/jsonld'
@@ -80,6 +81,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
                     src={article.coverImage.src}
                     alt={article.coverImage.alt || article.title}
                     className="h-full w-full object-cover"
+                    style={{ objectPosition: coverObjectPosition(article.coverImage) }}
                   />
                 </div>
               )}
