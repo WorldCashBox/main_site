@@ -7,6 +7,7 @@ import { motion } from 'framer-motion'
 import { Product } from '@/data/products'
 import ProductForm from '@/components/admin/ProductForm'
 import { Category } from '@/lib/categories-types'
+import { isNewProduct } from '@/lib/product-new'
 
 export default function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([])
@@ -14,6 +15,7 @@ export default function AdminProducts() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
+  const [onlyNew, setOnlyNew] = useState(false)
   const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set())
   const [showForm, setShowForm] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
@@ -30,7 +32,7 @@ export default function AdminProducts() {
   useEffect(() => {
     setSelectedProducts(new Set())
     setCurrentPage(1)
-  }, [searchQuery, selectedCategory])
+  }, [searchQuery, selectedCategory, onlyNew])
 
   const loadProducts = async () => {
     try {
@@ -255,15 +257,18 @@ export default function AdminProducts() {
     }
   }
 
+  const newCount = products.filter((p) => isNewProduct(p)).length
+
   const filteredProducts = products.filter(
     (p) => {
       const matchesSearch = 
         (p.name?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
         (p.description?.toLowerCase() || '').includes(searchQuery.toLowerCase())
       const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory
-      return matchesSearch && matchesCategory
+      const matchesNew = !onlyNew || isNewProduct(p)
+      return matchesSearch && matchesCategory && matchesNew
     }
-  )
+  ).sort((a, b) => Number(isNewProduct(b)) - Number(isNewProduct(a)))
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage)
   const paginatedProducts = filteredProducts.slice(
@@ -291,7 +296,7 @@ export default function AdminProducts() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={async () => {
-                if (!confirm('Импортировать все товары со склада "Толстого 32А"? Это может занять некоторое время.')) {
+                if (!confirm('Импортировать только согласованные группы из СБИС?\n\nРасходные материалы, фискальные накопители, эквайринг, банковское оборудование, онлайн-кассы, POS, весы, денежные ящики, принтеры чека/этикеток, ТСД, сканеры и три позиции Рутокен.\n\nСуществующие товары на сайте не удаляются. Это может занять некоторое время.')) {
                   return
                 }
                 setSyncing(true)
@@ -386,6 +391,17 @@ export default function AdminProducts() {
                 })}
               </select>
             </div>
+            <button
+              type="button"
+              onClick={() => setOnlyNew((value) => !value)}
+              className={`px-3 py-2 rounded-lg text-sm border transition-colors ${
+                onlyNew
+                  ? 'bg-primary-50 border-primary-200 text-primary-700'
+                  : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              Новые{newCount > 0 ? ` (${newCount})` : ''}
+            </button>
           </div>
           <div className="flex gap-2 flex-wrap">
             <button
@@ -488,7 +504,14 @@ export default function AdminProducts() {
                             />
                           )}
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-medium text-gray-900 truncate">{product.name || 'Без названия'}</div>
+                            <div className="text-sm font-medium text-gray-900 truncate flex items-center gap-2">
+                              <span className="truncate">{product.name || 'Без названия'}</span>
+                              {isNewProduct(product) && (
+                                <span className="flex-shrink-0 text-[10px] font-medium tracking-wide text-primary-600/80 border border-primary-200 px-1.5 py-px rounded">
+                                  новое
+                                </span>
+                              )}
+                            </div>
                             <div className="text-xs text-gray-500 truncate">
                               {product.description ? `${product.description.substring(0, 40)}...` : 'Нет описания'}
                             </div>

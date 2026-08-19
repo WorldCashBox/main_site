@@ -23,6 +23,8 @@ export interface Product {
   inStock?: boolean // Наличие товара (true если stock > 0)
   stockUpdatedAt?: string // Дата последнего обновления остатков из СБИС
   sbisWarehouseId?: string // ID склада в СБИС (UUID)
+  /** Когда карточка впервые появилась в каталоге сайта (импорт или ручное создание) */
+  createdAt?: string
 }
 
 // Статические товары удалены - все товары теперь управляются через админ панель

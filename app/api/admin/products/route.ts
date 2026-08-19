@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
       sbisWarehouseId: productData.sbisWarehouseId && typeof productData.sbisWarehouseId === 'string' && productData.sbisWarehouseId.trim() !== ''
         ? productData.sbisWarehouseId.trim()
         : undefined,
+      createdAt: new Date().toISOString(),
     }
     
     console.log('Creating product:', {

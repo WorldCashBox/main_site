@@ -28,6 +28,7 @@ export interface SBISPriceItem {
   hierarchicalId?: number // Иерархический идентификатор для пагинации
   hierarchicalParent?: number // Идентификатор родителя в иерархии
   isParent?: boolean // Признак, является ли это папкой
+  images?: string[] // Относительные пути /img?params=... из СБИС
 }
 
 /**
@@ -306,6 +307,10 @@ export async function getSBISPrices(
         article: item.article ? String(item.article).trim() : undefined, // Артикул (убираем пробелы)
         balance: item.balance !== null && item.balance !== undefined ? Number(item.balance) : undefined, // Остаток товара
         hierarchicalId: item.hierarchicalId, // Сохраняем для пагинации
+        hierarchicalParent: item.hierarchicalParent,
+        images: Array.isArray(item.images)
+          ? item.images.filter((img: unknown) => typeof img === 'string' && img.trim() !== '')
+          : undefined,
       }))
     
     // Получаем hierarchicalId последнего элемента ВСЕГО массива (включая папки) для следующей страницы

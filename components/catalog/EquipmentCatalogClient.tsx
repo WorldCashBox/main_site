@@ -8,6 +8,7 @@ import ProductCard from '@/components/ProductCard'
 import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { collapseProductsForCatalog } from '@/lib/product-variants'
+import { sortNewProductsFirst } from '@/lib/product-new'
 
 const categories = [
   { id: 'all', name: 'Все категории' },
@@ -35,7 +36,7 @@ export default function EquipmentCatalogClient({ initialProducts }: EquipmentCat
     return matchesCategory && matchesSearch
   })
 
-  const catalogProducts = collapseProductsForCatalog(filteredProducts)
+  const catalogProducts = sortNewProductsFirst(collapseProductsForCatalog(filteredProducts))
 
   return (
     <div className="min-h-screen pt-20 pb-20 bg-gradient-to-br from-white via-primary-50/30 to-primary-100/30">

@@ -8,6 +8,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { CatalogProduct } from '@/lib/product-variants'
+import { isNewProduct } from '@/lib/product-new'
 
 interface ProductCardProps {
   product: Product | CatalogProduct
@@ -254,8 +255,13 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
         )}
         
         {/* Бейдж наличия товара в верхней части */}
-        {product.inStock !== undefined && (
-          <div className="absolute top-3 left-3 z-10">
+        <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1">
+          {isNewProduct(product) && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide text-white bg-primary-700/85 shadow-sm">
+              новое
+            </span>
+          )}
+          {product.inStock !== undefined && (
             <span
               className={`px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-lg ${
                 product.inStock ? 'bg-primary-600' : 'bg-primary-800'
@@ -271,8 +277,8 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
                 'Под заказ'
               )}
             </span>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Декоративные элементы */}
         <div className="absolute top-3 right-3">
@@ -290,9 +296,11 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
       </div>
       
       <div className="p-4 relative z-10">
-        <h3 className="text-lg font-bold text-gray-900 mb-1.5 line-clamp-2 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-primary-600 group-hover:to-primary-500 group-hover:bg-clip-text transition-all duration-300">
-          {product.name}
-        </h3>
+        <div className="mb-1.5">
+          <h3 className="text-lg font-bold text-gray-900 line-clamp-2 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-primary-600 group-hover:to-primary-500 group-hover:bg-clip-text transition-all duration-300">
+            {product.name}
+          </h3>
+        </div>
         <p className="text-gray-600 text-sm mb-3 line-clamp-2">
           {product.id === 'bitrix24' ? (
             <>

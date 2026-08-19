@@ -84,7 +84,10 @@ export async function PUT(
       return NextResponse.json({ error: 'Product not found' }, { status: 404 })
     }
 
-    products[index] = updatedProduct
+    products[index] = {
+      ...updatedProduct,
+      createdAt: products[index].createdAt,
+    }
 
     if (updatedProduct.variantGroupId && updatedProduct.isVariantDefault) {
       clearOtherVariantDefaults(products, updatedProduct.variantGroupId, updatedProduct.id)

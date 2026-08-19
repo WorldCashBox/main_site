@@ -16,6 +16,12 @@ import {
   generateDescription,
   generateFeatures
 } from '@/lib/product-categorizer'
+import {
+  isAllowedFolderName,
+  isAllowedProductName,
+  shouldImportSbisItem,
+} from '@/lib/sbis-import-filter'
+import { downloadFirstSbisImage } from '@/lib/sbis-images'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -35,6 +41,9 @@ const productsJsonPath = join(process.cwd(), 'data', 'products.json')
  *   "warehouseName": "Филиал в г. Владивосток", // Название склада
  *   "force": false      // Перезаписать существующие товары
  * }
+ *
+ * Новые товары создаются только из allowlist-групп СБИС (см. lib/sbis-import-filter.ts).
+ * Существующий каталог сайта не чистится.
  */
 
 // GET запрос для удобства тестирования через браузер
@@ -176,8 +185,11 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       console.log(`[SBIS Import] Фильтруем товары: загружаем только те, что есть на складах (${productsOnWarehouses.size} товаров)`)
     }
     
-    let allProducts: Array<{ id: string | number; name: string; price: number; code?: string; article?: string; balance?: string | number }> = []
+    let allProducts: Array<{ id: string | number; name: string; price: number; code?: string; article?: string; balance?: string | number; images?: string[] }> = []
     let totalApiCalls = 0
+    let skippedByAllowlist = 0
+    const matchedAllowlistFolders = new Set<string>()
+    const allowedFolderIds = new Set<number>()
     
     // Общие переменные для пагинации (определяем ДО всех методов)
     const maxPages = 500 // Для 10773 товаров нужно ~11 страниц по 1000
@@ -216,6 +228,14 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
               console.log(`[SBIS Import] API v1 стр.${page + 1}: отфильтровано по складу: ${beforeFilter - filteredItems.length} из ${beforeFilter} товаров`)
             }
           }
+
+          // API v1 не отдаёт папки — из плоского списка берём только точечный allowlist (Рутокен и т.п.)
+          const beforeAllowlist = filteredItems.length
+          filteredItems = filteredItems.filter(item => isAllowedProductName(item.name))
+          skippedByAllowlist += beforeAllowlist - filteredItems.length
+          if (page === 0) {
+            console.log(`[SBIS Import] API v1: группы фильтруем по папкам (метод 1). Здесь оставляем только точечные позиции: ${filteredItems.length} из ${beforeAllowlist}`)
+          }
           
           // Дедупликация при добавлении
           const existingIds = new Set(allProducts.map(p => String(p.id)))
@@ -251,10 +271,17 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     }
       
       const processedFolders = new Set<number>()
-      const folderQueue: Array<{ hierarchicalId: number; name: string; depth: number }> = []
+      const queuedFolderIds = new Set<number>()
+      const folderQueue: Array<{ hierarchicalId: number; name: string; depth: number; allowed: boolean; parentId?: number }> = []
       
       // Функция для рекурсивной загрузки из папки (используем стрелочную функцию для совместимости с ES5)
-      const loadFromFolder = async (folderId: number | undefined, folderName: string, depth: number = 0): Promise<void> => {
+      const loadFromFolder = async (
+        folderId: number | undefined,
+        folderName: string,
+        depth: number = 0,
+        allowed: boolean = false,
+        parentId?: number
+      ): Promise<void> => {
         // Пропускаем папку АРХИВ (в любом регистре)
         const folderNameUpper = folderName.toUpperCase()
         if (folderNameUpper.includes('АРХИВ') || folderNameUpper.includes('ARCHIVE')) {
@@ -268,9 +295,17 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
         if (folderId !== undefined) {
           processedFolders.add(folderId)
         }
+
+        const folderAllowed = allowed || isAllowedFolderName(folderName)
+        if (folderId !== undefined && folderAllowed) {
+          allowedFolderIds.add(folderId)
+        }
+        if (folderAllowed && folderName !== 'Корень') {
+          matchedAllowlistFolders.add(folderName)
+        }
         
         const indent = '  '.repeat(Math.min(depth, 3))
-        console.log(`${indent}[SBIS Import] Загрузка из "${folderName}" (id=${folderId || 'root'}, глубина=${depth})...`)
+        console.log(`${indent}[SBIS Import] Загрузка из "${folderName}" (id=${folderId || 'root'}, глубина=${depth}, allowlist=${folderAllowed ? 'да' : 'нет'})...`)
         
         let lastPosition: number | undefined = folderId // Начинаем с ID папки
         let hasMore = true
@@ -321,6 +356,64 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
               console.log(`${indent}[SBIS Import] Отфильтровано по складу: ${beforeFilter - productsOnPage.length} товаров`)
             }
           }
+
+          // Сначала регистрируем папки по имени и по родителю — не по «текущему визиту»,
+          // иначе пагинация после allowed-папки пометит весь хвост каталога.
+          if (response.folders && response.folders.length > 0) {
+            const incomingFolders = response.folders.filter((folder) => {
+              const folderNameUpper = folder.name.toUpperCase()
+              if (folderNameUpper.includes('АРХИВ') || folderNameUpper.includes('ARCHIVE')) {
+                console.log(`${indent}[SBIS Import] Пропущена папка "${folder.name}" (АРХИВ)`)
+                return false
+              }
+              return true
+            })
+
+            for (const folder of incomingFolders) {
+              if (isAllowedFolderName(folder.name)) {
+                allowedFolderIds.add(folder.hierarchicalId)
+                matchedAllowlistFolders.add(folder.name)
+              }
+            }
+
+            let grew = true
+            while (grew) {
+              grew = false
+              for (const folder of incomingFolders) {
+                if (allowedFolderIds.has(folder.hierarchicalId)) continue
+                if (folder.hierarchicalParent != null && allowedFolderIds.has(folder.hierarchicalParent)) {
+                  allowedFolderIds.add(folder.hierarchicalId)
+                  matchedAllowlistFolders.add(folder.name)
+                  grew = true
+                }
+              }
+            }
+
+            for (const folder of incomingFolders) {
+              const isDirectChild = folderId === undefined || folder.hierarchicalParent === folderId
+              const childAllowed = allowedFolderIds.has(folder.hierarchicalId)
+              if (!isDirectChild && !childAllowed) continue
+              if (processedFolders.has(folder.hierarchicalId) || queuedFolderIds.has(folder.hierarchicalId)) continue
+              queuedFolderIds.add(folder.hierarchicalId)
+              folderQueue.push({
+                hierarchicalId: folder.hierarchicalId,
+                name: folder.name,
+                depth: depth + 1,
+                allowed: childAllowed,
+                parentId: folder.hierarchicalParent
+              })
+            }
+          }
+
+          const beforeAllowlist = productsOnPage.length
+          productsOnPage = productsOnPage.filter(item =>
+            shouldImportSbisItem(item.name, item.hierarchicalParent, allowedFolderIds)
+          )
+          const skippedHere = beforeAllowlist - productsOnPage.length
+          skippedByAllowlist += skippedHere
+          if (skippedHere > 0) {
+            console.log(`${indent}[SBIS Import] Вне allowlist, пропущено: ${skippedHere}`)
+          }
           
           // Добавляем товары, избегая дубликатов по ID
           const existingIds = new Set(allProducts.map(p => String(p.id)))
@@ -331,30 +424,19 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
             console.log(`${indent}[SBIS Import] Пропущено дубликатов: ${productsOnPage.length - newProducts.length}`)
           }
           
-          // Добавляем найденные папки в очередь для обработки (исключаем АРХИВ)
-          if (response.folders && response.folders.length > 0) {
-            for (const folder of response.folders) {
-              // Пропускаем папку АРХИВ (в любом регистре)
-              const folderNameUpper = folder.name.toUpperCase()
-              if (folderNameUpper.includes('АРХИВ') || folderNameUpper.includes('ARCHIVE')) {
-                console.log(`${indent}[SBIS Import] Пропущена папка "${folder.name}" (АРХИВ)`)
-                continue
-              }
-              
-              if (!processedFolders.has(folder.hierarchicalId)) {
-                folderQueue.push({
-                  hierarchicalId: folder.hierarchicalId,
-                  name: folder.name,
-                  depth: depth + 1
-                })
-              }
-            }
-          }
-          
           console.log(`${indent}[SBIS Import] Стр.${pageCount + 1}: товаров=${productsOnPage.length}, папок=${response.folders?.length || 0}, всего=${allProducts.length}`)
           
-          // Обновляем position
-          if (response.lastPosition && response.lastPosition !== lastPosition) {
+          // СБИС пагинирует «после position» по всему каталогу — останавливаемся на соседней папке.
+          const sawSibling = parentId != null && (
+            (response.folders || []).some((folder) =>
+              folder.hierarchicalParent === parentId && folder.hierarchicalId !== folderId
+            ) ||
+            response.items.some((item) => item.hierarchicalParent === parentId)
+          )
+
+          if (sawSibling) {
+            hasMore = false
+          } else if (response.lastPosition && response.lastPosition !== lastPosition) {
             lastPosition = response.lastPosition
             hasMore = true
             pageCount++
@@ -366,16 +448,14 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       }
       
     // Начинаем с корня
-    await loadFromFolder(undefined, 'Корень', 0)
+    await loadFromFolder(undefined, 'Корень', 0, false)
       
     // Обрабатываем очередь папок
     console.log(`[SBIS Import] В очереди папок для обработки: ${folderQueue.length}`)
     let foldersProcessed = 0
     while (folderQueue.length > 0 && allProducts.length < 50000) {
       const folder = folderQueue.shift()!
-      const productsBeforeFolder = allProducts.length
-      await loadFromFolder(folder.hierarchicalId, folder.name, folder.depth)
-      const productsAfterFolder = allProducts.length
+      await loadFromFolder(folder.hierarchicalId, folder.name, folder.depth, folder.allowed, folder.parentId)
       foldersProcessed++
       if (foldersProcessed % 10 === 0) {
         console.log(`[SBIS Import] Обработано папок: ${foldersProcessed}, товаров: ${allProducts.length}, в очереди: ${folderQueue.length}`)
@@ -391,129 +471,11 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       console.warn(`[SBIS Import] ВНИМАНИЕ: Осталось ${folderQueue.length} необработанных папок! Возможно, достигнут лимит товаров.`)
     }
     
-    // Метод 2: Если position-пагинация дала мало результатов, пробуем page
-    if (allProducts.length < 100) {
-      console.log(`[SBIS Import] Метод 2: Загрузка из каталога через page-пагинацию...`)
-      allProducts = []
-      let page = 0
-      let hasMore = true
-      
-      while (hasMore && page < maxPages) {
-        let response
-        let retryCount = 0
-        const maxRetries = 3
-        
-        while (retryCount < maxRetries) {
-          try {
-            totalApiCalls++
-            response = await getSBISPrices(
-              0, // каталог
-              0,
-              undefined,
-              undefined,
-              page,
-              1000
-            )
-            break
-          } catch (error: any) {
-            retryCount++
-            if (retryCount >= maxRetries) throw error
-            await new Promise(resolve => setTimeout(resolve, Math.pow(2, retryCount) * 1000))
-          }
-        }
-        
-        if (!response) break
-        
-        let productsOnPage = response.items.filter(item => !('isParent' in item && (item as any).isParent))
-        
-        // Фильтруем по складу (если есть фильтр)
-        if (productsOnWarehouses.size > 0) {
-          const beforeFilter = productsOnPage.length
-          productsOnPage = productsOnPage.filter(item => {
-            const productId = Number(item.id)
-            return productsOnWarehouses.has(productId)
-          })
-          if (beforeFilter > productsOnPage.length) {
-            console.log(`[SBIS Import] Page ${page}: отфильтровано по складу: ${beforeFilter - productsOnPage.length} товаров`)
-          }
-        }
-        
-        allProducts = [...allProducts, ...productsOnPage]
-        
-        console.log(`[SBIS Import] Page ${page}: товаров=${productsOnPage.length}, всего=${allProducts.length}`)
-        
-        hasMore = response.hasMore || response.items.length === 1000
-        if (hasMore && response.items.length > 0) {
-          page++
-          await new Promise(resolve => setTimeout(resolve, 300))
-        } else {
-          hasMore = false
-        }
-      }
-    }
-    
-    // Метод 3: Если каталог пустой, пробуем прайс-лист
-    if (allProducts.length < 100) {
-      console.log(`[SBIS Import] Метод 3: Загрузка из прайс-листа ${SBIS_PRICE_LIST_ID}...`)
-      allProducts = []
-      let lastPosition: number | undefined = undefined
-      let hasMore = true
-      let pageCount = 0
-      
-      while (hasMore && pageCount < maxPages) {
-        let response
-        try {
-          totalApiCalls++
-          response = await getSBISPrices(
-            SBIS_PRICE_LIST_ID,
-            0,
-            undefined,
-            undefined,
-            undefined,
-            1000,
-            lastPosition
-          )
-        } catch (error) {
-          console.error(`[SBIS Import] Ошибка:`, error)
-          break
-        }
-        
-        let productsOnPage = response.items.filter(item => !('isParent' in item && (item as any).isParent))
-        
-        // Фильтруем по складу (если есть фильтр)
-        if (productsOnWarehouses.size > 0) {
-          const beforeFilter = productsOnPage.length
-          productsOnPage = productsOnPage.filter(item => {
-            const productId = Number(item.id)
-            return productsOnWarehouses.has(productId)
-          })
-          if (beforeFilter > productsOnPage.length) {
-            console.log(`[SBIS Import] Прайс стр.${pageCount + 1}: отфильтровано по складу: ${beforeFilter - productsOnPage.length} товаров`)
-          }
-        }
-        
-        allProducts = [...allProducts, ...productsOnPage]
-        
-        console.log(`[SBIS Import] Прайс стр.${pageCount + 1}: товаров=${productsOnPage.length}, всего=${allProducts.length}`)
-        
-        if (response.lastPosition && response.lastPosition !== lastPosition) {
-          lastPosition = response.lastPosition
-          hasMore = true
-          pageCount++
-          await new Promise(resolve => setTimeout(resolve, 300))
-        } else {
-          hasMore = false
-        }
-      }
-    }
-    
+    // Методы 2/3 (полный каталог без папок) отключены: иначе allowlist легко обойти при <100 позициях.
     console.log(`[SBIS Import] Загрузка завершена:`)
-    console.log(`[SBIS Import] - Всего товаров: ${allProducts.length}`)
+    console.log(`[SBIS Import] - Товаров после allowlist: ${allProducts.length}`)
+    console.log(`[SBIS Import] - Пропущено вне групп: ${skippedByAllowlist}`)
     console.log(`[SBIS Import] - API вызовов: ${totalApiCalls}`)
-    console.log(`[SBIS Import] - Ожидалось товаров: ~10523 (10773 - 250 в архиве)`)
-    if (allProducts.length < 8000) {
-      console.warn(`[SBIS Import] ВНИМАНИЕ: Загружено меньше товаров, чем ожидалось! Возможно, не все папки обработаны.`)
-    }
     
     // 5. Получаем остатки товаров со всех складов "Толстого 32А"
     // Если уже получили остатки для фильтрации, используем их, иначе получаем заново
@@ -639,6 +601,16 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       
       // Получаем остаток (только для товаров, не для услуг)
       const stock = category !== 'services' ? (stockMap.get(Number(sbisProduct.id)) || 0) : undefined
+
+      let image = existingProduct?.image
+      let images = existingProduct?.images
+      if (!image && sbisProduct.images && sbisProduct.images.length > 0) {
+        const downloaded = await downloadFirstSbisImage(sbisProduct.images, productId)
+        if (downloaded) {
+          image = downloaded
+          images = existingProduct?.images?.length ? existingProduct.images : [downloaded]
+        }
+      }
       
       const productData: Product = {
         id: productId,
@@ -660,9 +632,9 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
           stockUpdatedAt: now,
         } : {}),
         sbisWarehouseId: primaryWarehouse.uuid || String(primaryWarehouse.id), // Сохраняем ID основного склада
-        // Сохраняем изображение, если было
-        image: existingProduct?.image,
-        images: existingProduct?.images
+        image,
+        images,
+        createdAt: existingProduct?.createdAt || now,
       }
       
       if (existingProduct) {
@@ -686,6 +658,11 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
               sbisId: productData.sbisId,
               sbisPriceListId: productData.sbisPriceListId,
               sbisWarehouseId: productData.sbisWarehouseId
+            }
+
+            if (!existingProducts[index].image && image) {
+              updateData.image = image
+              updateData.images = images
             }
             
             // Для услуг не обновляем stock и inStock
@@ -753,6 +730,8 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
         updated: updatedProducts.length,
         skipped: skippedNoPrice,
         skippedNoPrice: skippedNoPrice,
+        skippedByAllowlist,
+        allowlistFolders: Array.from(matchedAllowlistFolders),
         categories: categoryStats,
         warehouses: targetWarehouses.map(w => ({
           id: w.id,

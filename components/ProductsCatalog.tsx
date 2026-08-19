@@ -9,6 +9,7 @@ import ProductCard from './ProductCard'
 import RequestForm from './RequestForm'
 import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
 import { collapseProductsForCatalog } from '@/lib/product-variants'
+import { isNewProduct, sortNewProductsFirst } from '@/lib/product-new'
 
 interface ProductsCatalogProps {
   showAll?: boolean
@@ -22,6 +23,7 @@ export default function ProductsCatalog({
   const [products, setProducts] = useState<Product[]>(initialProducts ?? [])
   const [loading, setLoading] = useState(initialProducts === undefined)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
+  const [onlyNew, setOnlyNew] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -49,10 +51,11 @@ export default function ProductsCatalog({
     const matchesSearch =
       (product.name?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
       (product.description?.toLowerCase() || '').includes(searchQuery.toLowerCase())
-    return matchesCategory && matchesSearch
+    const matchesNew = !onlyNew || isNewProduct(product)
+    return matchesCategory && matchesSearch && matchesNew
   })
 
-  const catalogProducts = collapseProductsForCatalog(filteredProducts)
+  const catalogProducts = sortNewProductsFirst(collapseProductsForCatalog(filteredProducts))
 
   // Товары для отображения - показываем все сразу
   const displayedProducts = showAll 
@@ -135,6 +138,16 @@ export default function ProductsCatalog({
                 <span>{category.name}</span>
               </button>
             ))}
+            <button
+              onClick={() => setOnlyNew((value) => !value)}
+              className={`shrink-0 px-5 py-2.5 md:px-6 md:py-2 rounded-lg font-semibold transition ${
+                onlyNew
+                  ? 'bg-primary-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              Новые
+            </button>
           </div>
 
           {selectedCategory === 'equipment' && (
