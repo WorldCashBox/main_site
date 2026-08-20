@@ -29,21 +29,24 @@ export default function ProductsCatalog({
   const [showForm, setShowForm] = useState(false)
 
   useEffect(() => {
-    if (initialProducts !== undefined) return
+    let cancelled = false
 
     const loadProductsData = async () => {
       try {
         const { loadProducts } = await import('@/lib/products')
         const productsData = await loadProducts()
-        setProducts(productsData)
+        if (!cancelled) setProducts(productsData)
       } catch (error) {
         console.error('Error loading products:', error)
-        setProducts([])
+        if (!cancelled && initialProducts === undefined) setProducts([])
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
     loadProductsData()
+    return () => {
+      cancelled = true
+    }
   }, [initialProducts])
 
   const filteredProducts = products.filter((product) => {

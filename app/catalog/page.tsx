@@ -4,6 +4,8 @@ import PageSeoExtras from '@/components/seo/PageSeoExtras'
 import { getPageSeo } from '@/lib/seo/pages'
 import { getProductsServer } from '@/lib/products-server'
 
+export const dynamic = 'force-dynamic'
+
 export default async function CatalogPage() {
   const seo = getPageSeo('catalog')
   const products = await getProductsServer()
