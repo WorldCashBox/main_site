@@ -6,8 +6,10 @@ import { Plus, Edit, Trash2, Search, RefreshCw, CheckSquare, Square, Filter, Dow
 import { motion } from 'framer-motion'
 import { Product } from '@/data/products'
 import ProductForm from '@/components/admin/ProductForm'
+import SbisImportProgressModal from '@/components/admin/SbisImportProgressModal'
 import { Category } from '@/lib/categories-types'
 import { isNewProduct } from '@/lib/product-new'
+import type { SbisImportStatus } from '@/lib/sbis-import-types'
 
 export default function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([])
@@ -20,6 +22,8 @@ export default function AdminProducts() {
   const [showForm, setShowForm] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [syncing, setSyncing] = useState(false)
+  const [importStatus, setImportStatus] = useState<SbisImportStatus | null>(null)
+  const [showImportModal, setShowImportModal] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 50
 
@@ -27,6 +31,53 @@ export default function AdminProducts() {
     loadProducts()
     loadCategories()
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const prevStatus = { current: null as SbisImportStatus['status'] | null }
+
+    const tick = async () => {
+      try {
+        const response = await fetch('/api/sbis/products/import', { cache: 'no-store' })
+        if (!response.ok || cancelled) return
+        const status = (await response.json()) as SbisImportStatus
+        if (cancelled) return
+
+        if (
+          prevStatus.current === 'running' &&
+          (status.status === 'done' || status.status === 'error')
+        ) {
+          loadProducts()
+          setShowImportModal(true)
+        }
+        if (status.status === 'running') {
+          setShowImportModal(true)
+        }
+        prevStatus.current = status.status
+        setImportStatus(status)
+      } catch (error) {
+        console.error('Error polling SBIS import status:', error)
+      }
+    }
+
+    tick()
+    const timer = setInterval(tick, 1500)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (importStatus?.status !== 'running') return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue =
+        'Импорт ещё идёт. Закрытие вкладки его не остановит, но вы потеряете прогресс на экране.'
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [importStatus?.status])
 
   // Сбрасываем выделение при изменении фильтров
   useEffect(() => {
@@ -296,10 +347,14 @@ export default function AdminProducts() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={async () => {
-                if (!confirm('Импортировать только согласованные группы из СБИС?\n\nРасходные материалы, фискальные накопители, эквайринг, банковское оборудование, онлайн-кассы, POS, весы, денежные ящики, принтеры чека/этикеток, ТСД, сканеры и три позиции Рутокен.\n\nСуществующие товары на сайте не удаляются. Это может занять некоторое время.')) {
+                if (
+                  !confirm(
+                    'Импортировать только согласованные группы из СБИС?\n\nРасходные материалы, фискальные накопители, эквайринг, банковское оборудование, онлайн-кассы, POS, весы, денежные ящики, принтеры чека/этикеток, ТСД, сканеры и три позиции Рутокен.\n\nСуществующие товары на сайте не удаляются.\n\nИмпорт идёт на сервере: закрытие вкладки его не оборвёт, прогресс будет на экране.'
+                  )
+                ) {
                   return
                 }
-                setSyncing(true)
+                setShowImportModal(true)
                 try {
                   const response = await fetch('/api/sbis/products/import', {
                     method: 'POST',
@@ -307,34 +362,36 @@ export default function AdminProducts() {
                     body: JSON.stringify({ force: false }),
                   })
                   const data = await response.json()
-                  if (response.ok) {
-                    const message = `Импорт завершен!\n` +
-                      `Создано товаров: ${data.stats.created || 0}\n` +
-                      `Обновлено товаров: ${data.stats.updated || 0}\n` +
-                      `Всего обработано: ${data.stats.total || 0}\n\n` +
-                      `Категории:\n${Object.entries(data.stats.categories || {}).map(([cat, count]) => `  ${cat}: ${count}`).join('\n')}`
-                    alert(message)
-                    loadProducts()
-                  } else {
-                    alert(`Ошибка импорта: ${data.error || 'Неизвестная ошибка'}\n\n${data.details || ''}`)
+                  if (response.status === 409) {
+                    setImportStatus(data.status || data)
+                    return
+                  }
+                  if (!response.ok) {
+                    alert(`Не удалось запустить импорт: ${data.error || 'Неизвестная ошибка'}`)
+                    setShowImportModal(false)
+                    return
+                  }
+                  if (data.status) {
+                    setImportStatus(data.status)
                   }
                 } catch (error) {
-                  console.error('Error importing products:', error)
-                  alert('Ошибка при импорте товаров')
-                } finally {
-                  setSyncing(false)
+                  console.error('Error starting SBIS import:', error)
+                  alert('Ошибка при запуске импорта товаров')
+                  setShowImportModal(false)
                 }
               }}
-              disabled={syncing}
+              disabled={syncing || importStatus?.status === 'running'}
               className="bg-purple-600 text-white px-4 py-2 sm:px-6 sm:py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base whitespace-nowrap"
             >
-              <RefreshCw className={`w-4 h-4 sm:w-5 sm:h-5 ${syncing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{syncing ? 'Импорт...' : 'Импорт товаров'}</span>
-              <span className="sm:hidden">{syncing ? '...' : 'Импорт'}</span>
+              <RefreshCw className={`w-4 h-4 sm:w-5 sm:h-5 ${importStatus?.status === 'running' ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">
+                {importStatus?.status === 'running' ? 'Импорт…' : 'Импорт товаров'}
+              </span>
+              <span className="sm:hidden">{importStatus?.status === 'running' ? '...' : 'Импорт'}</span>
             </button>
             <button
               onClick={handleSyncPrices}
-              disabled={syncing}
+              disabled={syncing || importStatus?.status === 'running'}
               className="bg-green-600 text-white px-4 py-2 sm:px-6 sm:py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base whitespace-nowrap"
             >
               <RefreshCw className={`w-4 h-4 sm:w-5 sm:h-5 ${syncing ? 'animate-spin' : ''}`} />
@@ -585,6 +642,16 @@ export default function AdminProducts() {
             product={editingProduct}
             onClose={handleFormClose}
             onSave={handleFormClose}
+          />
+        )}
+
+        {showImportModal && importStatus && (
+          <SbisImportProgressModal
+            status={importStatus}
+            onClose={() => {
+              if (importStatus.status === 'running') return
+              setShowImportModal(false)
+            }}
           />
         )}
       </div>

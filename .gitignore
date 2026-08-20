@@ -64,6 +64,7 @@ data/articles/*
 data/products.json.server-backup
 data/products.json.backup.*
 data/wazzup-bridge.json
+data/sbis-import-status.json
 
 # config backups
 ecosystem.config.js.backup

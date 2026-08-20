@@ -22,6 +22,12 @@ import {
   shouldImportSbisItem,
 } from '@/lib/sbis-import-filter'
 import { downloadFirstSbisImage } from '@/lib/sbis-images'
+import {
+  isImportJobRunning,
+  readImportStatus,
+  setImportJob,
+  writeImportStatus,
+} from '@/lib/sbis-import-status'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -30,35 +36,83 @@ export const maxDuration = 1800 // Увеличиваем таймаут до 30
 const productsJsonPath = join(process.cwd(), 'data', 'products.json')
 
 /**
- * API endpoint для автоматической загрузки всех товаров со склада "Толстого 32А"
- * 
- * Использование:
- * GET или POST /api/sbis/products/import
- * 
+ * API endpoint для загрузки товаров из СБИС (allowlist-группы).
+ *
+ * GET  /api/sbis/products/import — статус импорта (для прогресс-бара)
+ * POST /api/sbis/products/import — запуск в фоне (не рвётся при закрытии вкладки)
+ *
  * Body (опционально для POST):
  * {
- *   "priceListId": 15,  // ID прайс-листа (если не указан, используется из env)
- *   "warehouseName": "Филиал в г. Владивосток", // Название склада
- *   "force": false      // Перезаписать существующие товары
+ *   "priceListId": 15,
+ *   "force": false
  * }
- *
- * Новые товары создаются только из allowlist-групп СБИС (см. lib/sbis-import-filter.ts).
- * Существующий каталог сайта не чистится.
  */
 
-// GET запрос для удобства тестирования через браузер
-export async function GET(request: NextRequest) {
-  return handleImport({})
+export async function GET() {
+  return NextResponse.json(await readImportStatus())
 }
 
-// POST запрос с возможностью передать параметры
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
-  return handleImport(body)
+  const current = await readImportStatus()
+
+  if (isImportJobRunning()) {
+    return NextResponse.json(
+      {
+        error: 'Импорт уже выполняется',
+        status: current,
+      },
+      { status: 409 }
+    )
+  }
+
+  // Статус "running" без живой задачи после рестарта — разрешаем новый запуск
+  if (current.status === 'running') {
+    const ageMs = current.startedAt ? Date.now() - Date.parse(current.startedAt) : Infinity
+    if (Number.isFinite(ageMs) && ageMs < 60_000) {
+      return NextResponse.json(
+        {
+          error: 'Импорт уже выполняется',
+          status: current,
+        },
+        { status: 409 }
+      )
+    }
+  }
+
+  await writeImportStatus({
+    status: 'running',
+    phase: 'start',
+    percent: 1,
+    message: 'Импорт запущен…',
+    startedAt: new Date().toISOString(),
+    finishedAt: undefined,
+    error: undefined,
+    stats: undefined,
+  })
+
+  const job = handleImport(body).finally(() => {
+    setImportJob(undefined)
+  })
+  setImportJob(job)
+
+  return NextResponse.json({
+    started: true,
+    status: await readImportStatus(),
+  })
 }
 
 async function handleImport(body: { priceListId?: number; warehouseName?: string; force?: boolean }) {
   let backupPath: string | null = null // Для восстановления при ошибке
+
+  const progress = async (percent: number, phase: string, message: string) => {
+    await writeImportStatus({
+      status: 'running',
+      percent: Math.max(0, Math.min(99, Math.round(percent))),
+      phase,
+      message,
+    })
+  }
   
   try {
     
@@ -76,6 +130,8 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     console.log(`[SBIS Import] Прайс-лист: ${SBIS_PRICE_LIST_ID}`)
     console.log(`[SBIS Import] Ищем склады: "Филиал в г. Владивосток" и "Инженерный"`)
 
+    await progress(3, 'companies', 'Получение компаний из СБИС…')
+
     // 1. Получаем список компаний
     console.log('[SBIS Import] Получение списка компаний...')
     const companies = await getSBISCompanies()
@@ -88,6 +144,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     
     // 2. Получаем список складов компании
     console.log(`[SBIS Import] Получение списка складов компании ${companyId}...`)
+    await progress(8, 'warehouses', 'Получение складов…')
     const warehouses = await getSBISCompanyWarehouses(companyId)
     
     // Ищем конкретные склады по названию: "Филиал в г. Владивосток" и "Инженерный"
@@ -135,6 +192,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     // 3. СНАЧАЛА получаем остатки со складов, чтобы знать, какие товары есть на складах
     console.log(`[SBIS Import] ====== НАЧАЛО ФИЛЬТРАЦИИ ПО СКЛАДУ ======`)
     console.log(`[SBIS Import] Получение остатков товаров со складов для фильтрации: ${targetWarehouses.map(w => w.name).join(', ')}...`)
+    await progress(15, 'stock', 'Загрузка остатков со складов…')
     console.log(`[SBIS Import] ID складов (числовые): ${warehouseIds.join(', ')}`)
     console.log(`[SBIS Import] Тип ID складов: ${warehouseIds.map(id => typeof id).join(', ')}`)
     console.log(`[SBIS Import] Прайс-лист ID: ${SBIS_PRICE_LIST_ID}`)
@@ -181,6 +239,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     // - API v2 каталог
     // - API v2 прайс-лист
     console.log(`[SBIS Import] Загрузка товаров из прайс-листа (pointId=${pointId || 'нет'})...`)
+    await progress(22, 'catalog', 'Обход каталога СБИС (согласованные группы)…')
     if (productsOnWarehouses.size > 0) {
       console.log(`[SBIS Import] Фильтруем товары: загружаем только те, что есть на складах (${productsOnWarehouses.size} товаров)`)
     }
@@ -459,6 +518,12 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       foldersProcessed++
       if (foldersProcessed % 10 === 0) {
         console.log(`[SBIS Import] Обработано папок: ${foldersProcessed}, товаров: ${allProducts.length}, в очереди: ${folderQueue.length}`)
+        const folderProgress = 22 + Math.min(45, Math.round((foldersProcessed / Math.max(foldersProcessed + folderQueue.length, 1)) * 45))
+        await progress(
+          folderProgress,
+          'catalog',
+          `Обход папок СБИС: ${foldersProcessed} готово, в очереди ${folderQueue.length}, товаров ${allProducts.length}…`
+        )
       }
       await new Promise(resolve => setTimeout(resolve, 100)) // Небольшая задержка между папками
     }
@@ -543,6 +608,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     const skippedProducts: string[] = []
     
     console.log(`[SBIS Import] Начинаем обработку ${allProducts.length} товаров из СБИС...`)
+    await progress(70, 'process', `Обработка товаров: 0 / ${allProducts.length}…`)
     let processedCount = 0
     let skippedNoPrice = 0
     
@@ -691,11 +757,18 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       // Логируем каждые 50 обработанных товаров
       if (processedCount % 50 === 0) {
         console.log(`[SBIS Import] Обработано: ${processedCount}/${deduplicatedProducts.length}, создано: ${createdProducts.length}, обновлено: ${updatedProducts.length}, пропущено без цены: ${skippedNoPrice}`)
+        const processProgress = 70 + Math.round((processedCount / Math.max(deduplicatedProducts.length, 1)) * 25)
+        await progress(
+          processProgress,
+          'process',
+          `Обработка: ${processedCount}/${deduplicatedProducts.length} (новых ${createdProducts.length}, обновлено ${updatedProducts.length})…`
+        )
       }
     }
     
     // 7. Сохраняем товары
     console.log(`[SBIS Import] Сохранение товаров в файл: ${productsJsonPath}`)
+    await progress(97, 'save', 'Сохранение каталога…')
     console.log(`[SBIS Import] Всего товаров для сохранения: ${existingProducts.length}`)
     console.log(`[SBIS Import] - Создано новых: ${createdProducts.length}`)
     console.log(`[SBIS Import] - Обновлено существующих: ${updatedProducts.length}`)
@@ -719,29 +792,35 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     for (const product of [...createdProducts, ...updatedProducts]) {
       categoryStats[product.category] = (categoryStats[product.category] || 0) + 1
     }
-    
-    return NextResponse.json({
-      success: true,
-      message: 'Товары успешно импортированы',
-      stats: {
-        total: allProducts.length,
-        unique: deduplicatedProducts.length,
-        created: createdProducts.length,
-        updated: updatedProducts.length,
-        skipped: skippedNoPrice,
-        skippedNoPrice: skippedNoPrice,
-        skippedByAllowlist,
-        allowlistFolders: Array.from(matchedAllowlistFolders),
-        categories: categoryStats,
-        warehouses: targetWarehouses.map(w => ({
-          id: w.id,
-          name: w.name,
-          uuid: w.uuid,
-          address: (w as any).address
-        })),
-        priceListId: SBIS_PRICE_LIST_ID,
-        importedAt: now
-      }
+
+    const stats = {
+      total: allProducts.length,
+      unique: deduplicatedProducts.length,
+      created: createdProducts.length,
+      updated: updatedProducts.length,
+      skipped: skippedNoPrice,
+      skippedNoPrice: skippedNoPrice,
+      skippedByAllowlist,
+      allowlistFolders: Array.from(matchedAllowlistFolders),
+      categories: categoryStats,
+      warehouses: targetWarehouses.map(w => ({
+        id: w.id,
+        name: w.name,
+        uuid: w.uuid,
+        address: (w as any).address
+      })),
+      priceListId: SBIS_PRICE_LIST_ID,
+      importedAt: now
+    }
+
+    await writeImportStatus({
+      status: 'done',
+      phase: 'done',
+      percent: 100,
+      message: `Готово: создано ${createdProducts.length}, обновлено ${updatedProducts.length}`,
+      finishedAt: new Date().toISOString(),
+      stats,
+      error: undefined,
     })
   } catch (error) {
     console.error('[SBIS Import] Ошибка импорта товаров:', error)
@@ -756,14 +835,16 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
         console.error(`[SBIS Import] Не удалось восстановить из бэкапа:`, restoreError)
       }
     }
-    
-    return NextResponse.json(
-      { 
-        error: 'Ошибка импорта товаров',
-        details: error instanceof Error ? error.message : 'Неизвестная ошибка',
-        message: backupPath ? 'Данные восстановлены из бэкапа.' : 'Данные не были изменены.'
-      },
-      { status: 500 }
-    )
+
+    await writeImportStatus({
+      status: 'error',
+      phase: 'error',
+      percent: 100,
+      message: backupPath
+        ? 'Ошибка импорта. Данные восстановлены из бэкапа.'
+        : 'Ошибка импорта. Данные не были изменены.',
+      finishedAt: new Date().toISOString(),
+      error: error instanceof Error ? error.message : 'Неизвестная ошибка',
+    })
   }
 }
