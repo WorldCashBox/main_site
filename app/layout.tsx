@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
+import Script from 'next/script'
 import './globals.css'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
@@ -48,6 +49,11 @@ export default function RootLayout({
             </CartProvider>
           </ToastProvider>
         </AssistantProvider>
+        <Script
+          src="https://chat.worldcashbox.ru/widget/v1/loader.js"
+          data-site-id="worldcashbox"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   )
