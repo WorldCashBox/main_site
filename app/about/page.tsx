@@ -250,8 +250,6 @@ export default function AboutPage() {
           </motion.div>
         </section>
 
-        </section>
-
         {/* IT direction — digital.worldcashbox.ru */}
         <section className="container mx-auto px-4 py-16">
           <motion.div
