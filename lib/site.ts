@@ -27,6 +27,14 @@ export const SAME_AS_LINKS = [
     url: 'https://digital.worldcashbox.ru/',
   },
   {
+    label: 'Внедрение Bitrix24 — digital.worldcashbox.ru',
+    url: 'https://digital.worldcashbox.ru/services/bitrix24',
+  },
+  {
+    label: 'WorldCashbox Digital во Владивостоке',
+    url: 'https://digital.worldcashbox.ru/regions/vladivostok',
+  },
+  {
     label: 'EVOBOX — онлайн-кассы Эвотор',
     url: 'https://evoboxvl.ru/',
   },

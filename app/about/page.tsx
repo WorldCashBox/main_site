@@ -250,6 +250,46 @@ export default function AboutPage() {
           </motion.div>
         </section>
 
+        </section>
+
+        {/* IT direction — digital.worldcashbox.ru */}
+        <section className="container mx-auto px-4 py-16">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border-2 border-primary-100"
+          >
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+              IT-направление WorldCashbox
+            </h2>
+            <p className="text-lg text-gray-600 mb-8 max-w-3xl">
+              Помимо касс и оборудования внедряем CRM, разрабатываем сайты, ботов и ИИ-консультантов.
+              Офис во Владивостоке — партнёр 1С-Битрикс. Подробности на digital.worldcashbox.ru.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[
+                { href: 'https://digital.worldcashbox.ru/services/bitrix24', label: 'Внедрение Bitrix24' },
+                { href: 'https://digital.worldcashbox.ru/services/crm', label: 'CRM под ключ' },
+                { href: 'https://digital.worldcashbox.ru/services/websites', label: 'Корпоративные сайты' },
+                { href: 'https://digital.worldcashbox.ru/services/ai', label: 'ИИ-консультант для сайта' },
+                { href: 'https://digital.worldcashbox.ru/regions/vladivostok', label: 'WorldCashbox во Владивостоке' },
+              ].map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between rounded-xl border-2 border-gray-100 px-5 py-4 font-semibold text-primary-700 hover:border-primary-300 hover:bg-primary-50 transition"
+                >
+                  <span>{link.label}</span>
+                  <ArrowRight className="w-5 h-5 flex-shrink-0" />
+                </a>
+              ))}
+            </div>
+          </motion.div>
+        </section>
+
         {/* Contact CTA Section */}
         <section className="container mx-auto px-4 py-16">
           <motion.div

@@ -6,7 +6,13 @@ import { Settings, Code, Wrench, Shield, CheckCircle, ArrowRight, Phone, Mail, M
 import RequestForm from '@/components/RequestForm'
 import { useAssistant } from '@/contexts/AssistantContext'
 
-const services = [
+const services: {
+  icon: typeof Settings
+  title: string
+  description: string
+  features: string[]
+  href?: string
+}[] = [
   {
     icon: Settings,
     title: 'Настройка оборудования',
@@ -61,6 +67,18 @@ const services = [
       'Прокладка кабелей',
       'Пусконаладочные работы',
     ],
+  },
+  {
+    icon: Code,
+    title: 'CRM, сайты и ИИ (digital)',
+    description: 'IT-направление WorldCashbox: внедрение Bitrix24 и CRM, корпоративные сайты, боты и ИИ-консультант для сайта. Офис во Владивостоке, партнёр 1С-Битрикс.',
+    features: [
+      'Bitrix24 и CRM под ключ',
+      'Корпоративные сайты и лендинги',
+      'Telegram/WhatsApp-боты',
+      'ИИ-консультант на сайте',
+    ],
+    href: 'https://digital.worldcashbox.ru/',
   },
   {
     icon: Code,
@@ -128,10 +146,16 @@ export default function ServicesListPage() {
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setShowContactForm(true)}
+                onClick={() => {
+                  if (service.href) {
+                    window.open(service.href, '_blank', 'noopener,noreferrer')
+                    return
+                  }
+                  setShowContactForm(true)
+                }}
                 className="w-full bg-gradient-to-r from-primary-600 to-primary-500 text-white py-3 rounded-xl font-bold hover:shadow-lg transition flex items-center justify-center space-x-2"
               >
-                <span>Узнать больше</span>
+                <span>{service.href ? 'Открыть digital' : 'Узнать больше'}</span>
                 <ArrowRight className="w-5 h-5" />
               </motion.button>
             </motion.div>

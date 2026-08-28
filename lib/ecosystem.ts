@@ -21,4 +21,39 @@ export const ECOSYSTEM_SITES = {
   },
 } as const
 
+/** Контекстные ссылки на IT-услуги digital (для контентных страниц worldcashbox). */
+export const DIGITAL_SERVICE_LINKS = {
+  home: ecosystemOutboundUrl('digital', 'content', DIGITAL_BASE),
+  bitrix24: ecosystemOutboundUrl(
+    'digital',
+    'content',
+    'https://digital.worldcashbox.ru/services/bitrix24'
+  ),
+  crm: ecosystemOutboundUrl(
+    'digital',
+    'content',
+    'https://digital.worldcashbox.ru/services/crm'
+  ),
+  websites: ecosystemOutboundUrl(
+    'digital',
+    'content',
+    'https://digital.worldcashbox.ru/services/websites'
+  ),
+  ai: ecosystemOutboundUrl(
+    'digital',
+    'content',
+    'https://digital.worldcashbox.ru/services/ai'
+  ),
+  bots: ecosystemOutboundUrl(
+    'digital',
+    'content',
+    'https://digital.worldcashbox.ru/services/bots'
+  ),
+  vladivostok: ecosystemOutboundUrl(
+    'digital',
+    'content',
+    'https://digital.worldcashbox.ru/regions/vladivostok'
+  ),
+} as const
+
 export type EcosystemSiteKey = keyof typeof ECOSYSTEM_SITES

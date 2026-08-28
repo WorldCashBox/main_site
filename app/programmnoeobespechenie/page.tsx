@@ -8,6 +8,7 @@ import ProductCard from '@/components/ProductCard'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { CategorySubcategory } from '@/lib/categories-types'
 import { collapseProductsForCatalog } from '@/lib/product-variants'
+import { DIGITAL_SERVICE_LINKS } from '@/lib/ecosystem'
 
 const features = [
   {
@@ -219,8 +220,26 @@ export default function SoftwarePage() {
         </motion.div>
         <div className="grid md:grid-cols-2 gap-6">
           {[
-            { name: 'iiko', description: 'Система управления рестораном' },
-            { name: 'Битрикс24', description: 'CRM система для бизнеса. От 3 000 ₽. Подробнее на digital.worldcashbox.ru' },
+            {
+              name: 'iiko',
+              description: 'Система управления рестораном',
+              href: null as string | null,
+            },
+            {
+              name: 'Битрикс24',
+              description: 'CRM для бизнеса: внедрение, роботы и интеграции.',
+              href: DIGITAL_SERVICE_LINKS.bitrix24,
+            },
+            {
+              name: 'CRM под ключ',
+              description: 'Воронки, роботы и интеграции с кассами и 1С.',
+              href: DIGITAL_SERVICE_LINKS.crm,
+            },
+            {
+              name: 'Сайты и ИИ-консультант',
+              description: 'Корпоративные сайты и ИИ-консультант для сайта.',
+              href: DIGITAL_SERVICE_LINKS.websites,
+            },
           ].map((item, index) => (
             <motion.div
               key={item.name}
@@ -232,12 +251,12 @@ export default function SoftwarePage() {
             >
               <h3 className="text-2xl font-bold text-gray-900 mb-2">{item.name}</h3>
               <p className="text-gray-600 mb-6">
-                {item.name === 'Битрикс24' ? (
+                {item.href ? (
                   <>
-                    CRM система для бизнеса. От 3 000 ₽.{' '}
-                    <a 
-                      href="https://digital.worldcashbox.ru" 
-                      target="_blank" 
+                    {item.description}{' '}
+                    <a
+                      href={item.href}
+                      target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary-600 hover:text-primary-700 underline font-semibold"
                     >
@@ -248,15 +267,15 @@ export default function SoftwarePage() {
                   item.description
                 )}
               </p>
-              {item.name === 'Битрикс24' && (
+              {item.href && (
                 <div className="flex flex-col gap-3">
-                  <a 
-                    href="https://digital.worldcashbox.ru" 
-                    target="_blank" 
+                  <a
+                    href={item.href}
+                    target="_blank"
                     rel="noopener noreferrer"
                     className="inline-block bg-primary-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-primary-700 transition text-center"
                   >
-                    Подробнее на digital.worldcashbox.ru →
+                    Открыть услугу →
                   </a>
                   <motion.button
                     whileHover={{ scale: 1.05 }}
@@ -268,7 +287,7 @@ export default function SoftwarePage() {
                   </motion.button>
                 </div>
               )}
-              {item.name !== 'Битрикс24' && (
+              {!item.href && (
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
