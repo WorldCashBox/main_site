@@ -79,13 +79,47 @@ export function buildArticleMetadata(article: {
   }
 }
 
+function buildProductDescription(product: Product): string {
+  const raw = product.description.replace(/\s+/g, ' ').trim()
+  const featureBits = (product.features || [])
+    .map((f) => f.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .slice(0, 3)
+  const specBits = Object.entries(product.specifications || {})
+    .slice(0, 3)
+    .map(([k, v]) => `${k}: ${v}`)
+  const categoryBits = [product.category, product.subcategory]
+    .filter(Boolean)
+    .join(' · ')
+
+  const parts: string[] = []
+  if (raw && raw !== product.name.trim()) {
+    parts.push(raw)
+  } else if (featureBits.length) {
+    parts.push(featureBits.join('. '))
+  } else if (specBits.length) {
+    parts.push(specBits.join(', '))
+  }
+
+  if (categoryBits) {
+    parts.push(`Категория: ${categoryBits}`)
+  }
+
+  if (!parts.length) {
+    parts.push(
+      `${product.name} — купить в WorldCashbox с доставкой и настройкой под ключ.`
+    )
+  } else if (!raw || raw === product.name.trim()) {
+    parts.push('Купить в WorldCashbox с доставкой и настройкой.')
+  }
+
+  const joined = parts.join('. ').replace(/\.\./g, '.').replace(/\s+/g, ' ').trim()
+  return truncate(joined, 160)
+}
+
 export function buildProductMetadata(product: Product): Metadata {
   const title = truncate(product.name, 60)
-  const description = truncate(
-    product.description.replace(/\s+/g, ' ').trim() ||
-      `${product.name} — купить в WorldCashbox с доставкой и настройкой под ключ.`,
-    160
-  )
+  const description = buildProductDescription(product)
   const image = product.image || product.images?.[0] || DEFAULT_OG_IMAGE
   const imageUrl = image.startsWith('http') ? image : absoluteUrl(image)
 
@@ -93,6 +127,7 @@ export function buildProductMetadata(product: Product): Metadata {
     title,
     description,
     alternates: { canonical: absoluteUrl(`/products/${product.id}`) },
+    robots: { index: true, follow: true },
     openGraph: {
       type: 'website',
       locale: 'ru_RU',
