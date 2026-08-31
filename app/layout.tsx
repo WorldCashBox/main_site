@@ -48,16 +48,6 @@ export default function RootLayout({
             </CartProvider>
           </ToastProvider>
         </AssistantProvider>
-        {/* Site Chat — offset above BusinessAssistant (desktop) and MobileBottomBar (mobile). */}
-        <script
-          src="https://chat.worldcashbox.ru/widget/v1/loader.js"
-          data-site-id="worldcashbox"
-          data-offset-bottom="156"
-          data-offset-right="32"
-          data-offset-bottom-mobile="80"
-          data-offset-right-mobile="12"
-          async
-        />
       </body>
     </html>
   )
