@@ -50,6 +50,19 @@ echo "=== Ensure Metrika counter in .env.production ==="
 ENV_FILE="$PROJECT_DIR/.env.production"
 METRIKA_ID="49121116"
 touch "$ENV_FILE"
+
+echo "=== Check Office SSO secret ==="
+if ! grep -q '^OFFICE_JWT_SECRET=.\+' "$ENV_FILE"; then
+  echo "ERROR: OFFICE_JWT_SECRET missing in .env.production — /admin SSO via Office will fail"
+  echo "Copy the value from /opt/wcb-office/.env on the Hub VPS, then pm2 reload worldcashbox --update-env"
+  exit 1
+fi
+if ! grep -q '^OFFICE_URL=' "$ENV_FILE"; then
+  echo "OFFICE_URL=https://office.worldcashbox.ru" >> "$ENV_FILE"
+fi
+if ! grep -q '^NEXT_PUBLIC_OFFICE_URL=' "$ENV_FILE"; then
+  echo "NEXT_PUBLIC_OFFICE_URL=https://office.worldcashbox.ru" >> "$ENV_FILE"
+fi
 if grep -q '^NEXT_PUBLIC_YANDEX_METRIKA_ID=' "$ENV_FILE"; then
   sed -i "s/^NEXT_PUBLIC_YANDEX_METRIKA_ID=.*/NEXT_PUBLIC_YANDEX_METRIKA_ID=$METRIKA_ID/" "$ENV_FILE"
 else
