@@ -4,6 +4,22 @@ set -euo pipefail
 PROJECT_DIR="/var/www/worldcashbox"
 cd "$PROJECT_DIR"
 
+# Do not let a deploy replace operator changes or remove credentials that used
+# to be embedded in the PM2 config. This check must run before git reset.
+ENV_FILE="$PROJECT_DIR/.env.production"
+for key in SBIS_SERVICE_KEY CONTENT_HUB_API_KEY; do
+  if ! grep -q "^${key}=.\+" "$ENV_FILE" 2>/dev/null; then
+    echo "ERROR: $key is missing from .env.production; refusing deploy"
+    exit 1
+  fi
+done
+DIRTY_TRACKED="$(git status --porcelain --untracked-files=no | awk '$2 != "data/products.json" && $2 != "data/promotions.json" {print $2}')"
+if [[ -n "$DIRTY_TRACKED" ]]; then
+  echo "ERROR: tracked operator changes are present; refusing git reset"
+  printf '%s\n' "$DIRTY_TRACKED"
+  exit 1
+fi
+
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
 BACKUP_DIR="$PROJECT_DIR/backups/ci-deploy-$TIMESTAMP"
 mkdir -p "$BACKUP_DIR"
@@ -47,9 +63,17 @@ echo "=== Content Hub articles dir (runtime only, not from git) ==="
 mkdir -p "$PROJECT_DIR/data/articles"
 
 echo "=== Ensure Metrika counter in .env.production ==="
-ENV_FILE="$PROJECT_DIR/.env.production"
 METRIKA_ID="49121116"
 touch "$ENV_FILE"
+
+# Bind preview snapshots to the exact site checkout being built. The receiver
+# still fails closed until its server-only secret and external store are set.
+RENDERER_BUILD="$(git rev-parse HEAD)"
+if grep -q '^CMS_PREVIEW_RENDERER_BUILD=' "$ENV_FILE"; then
+  sed -i "s/^CMS_PREVIEW_RENDERER_BUILD=.*/CMS_PREVIEW_RENDERER_BUILD=$RENDERER_BUILD/" "$ENV_FILE"
+else
+  echo "CMS_PREVIEW_RENDERER_BUILD=$RENDERER_BUILD" >> "$ENV_FILE"
+fi
 
 echo "=== Check Office SSO secret ==="
 if ! grep -q '^OFFICE_JWT_SECRET=.\+' "$ENV_FILE"; then

@@ -8,13 +8,13 @@
 
 ```env
 # Сервисный ключ СБИС (используется как токен доступа)
-SBIS_SERVICE_KEY=JT1lnlaqTJ9ImP7Lhu6SnrDJFO7gQk5mO0tv83wsok4nbzS9ri4VbbvCKVeQIHDoMkwGnSCjMAF04M8pIL5tcH4BzaPsLiNuCijBx8Hp44w13YBWo7I6ID
+SBIS_SERVICE_KEY=<REDACTED_ROTATE_IN_SABY>
 
 # ID подключения (для справки, может использоваться в будущем)
 SBIS_CONNECTION_ID=0448926307017312
 
 # Защищенный ключ (для справки, может использоваться в будущем)
-SBIS_SECRET_KEY=4C13R3KFAGFF9V6ZRD2AWYUD
+SBIS_SECRET_KEY=<REDACTED_ROTATE_IN_SABY>
 
 # ID точки продаж в СБИС
 SBIS_POINT_ID=206

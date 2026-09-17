@@ -3,8 +3,9 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, CheckCircle, Sparkles, Zap } from 'lucide-react'
 import { useAssistant } from '@/contexts/AssistantContext'
+import { DEFAULT_HERO_COPY, type HeroCopy } from '@/lib/cms-hero'
 
-export default function Hero() {
+export default function Hero({ copy = DEFAULT_HERO_COPY }: { copy?: HeroCopy }) {
   const { openAssistant } = useAssistant()
 
   return (
@@ -72,7 +73,7 @@ export default function Hero() {
             className="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full px-4 py-1.5 md:px-6 md:py-2 mb-4 md:mb-8"
           >
             <Sparkles className="w-4 h-4 text-yellow-300" />
-            <span className="text-xs md:text-sm font-semibold">Инновационные решения для бизнеса</span>
+            <span className="text-xs md:text-sm font-semibold">{copy.eyebrow}</span>
           </motion.div>
 
           <motion.h1
@@ -82,11 +83,11 @@ export default function Hero() {
             className="text-3xl md:text-6xl lg:text-7xl font-extrabold mb-3 md:mb-6 leading-tight text-balance"
           >
             <span className="bg-gradient-to-r from-white via-primary-200 to-primary-300 bg-clip-text text-transparent">
-              Кассовое оборудование
+              {copy.title_line_1}
             </span>
             <br />
             <span className="bg-gradient-to-r from-primary-200 via-primary-300 to-white bg-clip-text text-transparent">
-              и POS-системы
+              {copy.title_line_2}
             </span>
           </motion.h1>
 
@@ -96,9 +97,9 @@ export default function Hero() {
             transition={{ delay: 0.4 }}
             className="text-base md:text-2xl lg:text-3xl text-white/80 mb-6 md:mb-12 max-w-3xl mx-auto leading-relaxed"
           >
-            Продажа и настройка во Владивостоке — от подбора до интеграции под ключ
+            {copy.lead}
             <span className="hidden md:block mt-2 text-lg md:text-xl text-white/60">
-              Индивидуальный подход • Полная интеграция • Техническая поддержка
+              {copy.supporting_line}
             </span>
           </motion.p>
 
@@ -117,7 +118,7 @@ export default function Hero() {
               <span className="absolute inset-0 bg-gradient-to-r from-primary-400 to-primary-500 opacity-0 group-hover:opacity-100 transition-opacity"></span>
               <span className="relative z-10 flex items-center space-x-2">
                 <Zap className="w-5 h-5 shrink-0" />
-                <span>Получить консультацию</span>
+                <span>{copy.primary_cta_label}</span>
                 <ArrowRight className="w-5 h-5 shrink-0" />
               </span>
             </motion.button>
@@ -127,7 +128,7 @@ export default function Hero() {
               whileTap={{ scale: 0.95 }}
               className="group w-full sm:w-auto text-center glass border-2 border-white/30 text-white px-6 sm:px-10 py-3.5 sm:py-5 rounded-2xl font-bold text-base sm:text-lg hover:bg-white/20 transition-all backdrop-blur-md"
             >
-              Смотреть каталог
+              {copy.secondary_cta_label}
             </motion.a>
           </motion.div>
 
@@ -137,13 +138,9 @@ export default function Hero() {
             transition={{ delay: 0.6 }}
             className="hidden md:grid grid-cols-1 md:grid-cols-3 gap-6 mt-20"
           >
-            {[
-              { text: 'Индивидуальный подбор оборудования' },
-              { text: 'Решаем все в режиме одного окна' },
-              { text: 'Настройка и интеграция под ключ' },
-            ].map((item, index) => (
+            {copy.benefits.map((item, index) => (
               <motion.div
-                key={index}
+                key={item.key}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.7 + index * 0.1 }}
