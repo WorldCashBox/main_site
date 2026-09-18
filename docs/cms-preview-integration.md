@@ -1,9 +1,11 @@
 # CMS preview receiver (worldcashbox)
 
-Feature branch only; not yet deployed. The route is `/cms-preview/<uuid>` and
-the two receiver endpoints are `/api/cms-preview/receive` and
-`/api/cms-preview/session`. It never writes to public content files or changes
-the homepage's default hero text.
+Production cutover for the hero preview receiver. The route is
+`/cms-preview/<uuid>` and the two receiver endpoints are
+`/api/cms-preview/receive` and `/api/cms-preview/session`. It never writes to
+public content files or changes the homepage's default hero text. Runtime
+`data/products.json`, `data/promotions.json`, and `data/articles/` are backed
+up and restored by `scripts/deploy-production.sh` around `git reset --hard`.
 
 Required server-only environment: `CMS_PREVIEW_DELIVERY_SECRET` (same as Sites
 `PREVIEW_DELIVERY_SECRET`, at least 32 characters),

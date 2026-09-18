@@ -7,12 +7,27 @@ cd "$PROJECT_DIR"
 # Do not let a deploy replace operator changes or remove credentials that used
 # to be embedded in the PM2 config. This check must run before git reset.
 ENV_FILE="$PROJECT_DIR/.env.production"
-for key in SBIS_SERVICE_KEY CONTENT_HUB_API_KEY; do
+for key in SBIS_SERVICE_KEY CONTENT_HUB_API_KEY CMS_PREVIEW_DELIVERY_SECRET CMS_PREVIEW_STORE_DIR; do
   if ! grep -q "^${key}=.\+" "$ENV_FILE" 2>/dev/null; then
     echo "ERROR: $key is missing from .env.production; refusing deploy"
     exit 1
   fi
 done
+STORE_DIR="$(grep '^CMS_PREVIEW_STORE_DIR=' "$ENV_FILE" | head -1 | cut -d= -f2-)"
+case "$STORE_DIR" in
+  /*) ;;
+  *)
+    echo "ERROR: CMS_PREVIEW_STORE_DIR must be an absolute path"
+    exit 1
+    ;;
+esac
+if [[ "$STORE_DIR" == "$PROJECT_DIR"* ]]; then
+  echo "ERROR: CMS_PREVIEW_STORE_DIR must be outside the Git checkout"
+  exit 1
+fi
+mkdir -p "$STORE_DIR"
+chmod 700 "$STORE_DIR"
+
 DIRTY_TRACKED="$(git status --porcelain --untracked-files=no | awk '$2 != "data/products.json" && $2 != "data/promotions.json" {print $2}')"
 if [[ -n "$DIRTY_TRACKED" ]]; then
   echo "ERROR: tracked operator changes are present; refusing git reset"
@@ -27,8 +42,13 @@ mkdir -p "$BACKUP_DIR"
 echo "=== Backup data files ==="
 cp "$PROJECT_DIR/data/products.json" "$BACKUP_DIR/products.json"
 cp "$PROJECT_DIR/data/promotions.json" "$BACKUP_DIR/promotions.json"
+mkdir -p "$PROJECT_DIR/data/articles"
+if [[ -d "$PROJECT_DIR/data/articles" ]]; then
+  cp -a "$PROJECT_DIR/data/articles" "$BACKUP_DIR/articles"
+fi
 PRODUCTS_SIZE_BEFORE="$(wc -c < "$PROJECT_DIR/data/products.json")"
 PROMOTIONS_SIZE_BEFORE="$(wc -c < "$PROJECT_DIR/data/promotions.json")"
+ARTICLES_COUNT_BEFORE="$(find "$PROJECT_DIR/data/articles" -type f | wc -l)"
 
 echo "=== Pull latest code ==="
 git fetch origin main
@@ -40,6 +60,11 @@ if [[ -f "$BACKUP_DIR/products.json" ]]; then
 fi
 if [[ -f "$BACKUP_DIR/promotions.json" ]]; then
   cp "$BACKUP_DIR/promotions.json" "$PROJECT_DIR/data/promotions.json"
+fi
+mkdir -p "$PROJECT_DIR/data/articles"
+if [[ -d "$BACKUP_DIR/articles" ]]; then
+  rm -rf "$PROJECT_DIR/data/articles"
+  cp -a "$BACKUP_DIR/articles" "$PROJECT_DIR/data/articles"
 fi
 
 PRODUCTS_SIZE_AFTER="$(wc -c < "$PROJECT_DIR/data/products.json")"
@@ -56,8 +81,17 @@ if [[ "$PROMOTIONS_SIZE_BEFORE" != "$PROMOTIONS_SIZE_AFTER" ]]; then
   exit 1
 fi
 
+ARTICLES_COUNT_AFTER="$(find "$PROJECT_DIR/data/articles" -type f | wc -l)"
+if [[ "$ARTICLES_COUNT_BEFORE" != "$ARTICLES_COUNT_AFTER" ]]; then
+  echo "ERROR: articles count changed ($ARTICLES_COUNT_BEFORE -> $ARTICLES_COUNT_AFTER), restoring backup"
+  rm -rf "$PROJECT_DIR/data/articles"
+  cp -a "$BACKUP_DIR/articles" "$PROJECT_DIR/data/articles"
+  exit 1
+fi
+
 echo "products.json OK ($PRODUCTS_SIZE_AFTER bytes)"
 echo "promotions.json OK ($PROMOTIONS_SIZE_AFTER bytes)"
+echo "articles OK ($ARTICLES_COUNT_AFTER files)"
 
 echo "=== Content Hub articles dir (runtime only, not from git) ==="
 mkdir -p "$PROJECT_DIR/data/articles"
