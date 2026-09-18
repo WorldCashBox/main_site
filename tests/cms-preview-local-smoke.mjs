@@ -44,6 +44,18 @@ assert.equal(publicHtml.includes(DEFAULT_HERO_COPY.primary_cta_label), true)
 const previewResponse = await fetch(`${origin}/cms-preview/${previewId}`)
 assert.equal(previewResponse.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive')
 assert.equal(previewResponse.headers.get('cache-control'), 'private, no-store')
+const sessionResponse = await fetch(`${origin}/api/cms-preview/session`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ preview_id: previewId, token: `${encoded}.${mac}` }),
+})
+assert.equal(sessionResponse.status, 200, await sessionResponse.text())
+const cookie = sessionResponse.headers.get('set-cookie')?.split(';', 1)[0]
+assert.ok(cookie?.startsWith('wcb_cms_preview='))
+const authenticatedPreview = await fetch(`${origin}/cms-preview/${previewId}`, {
+  headers: { Cookie: cookie },
+})
+assert.equal(authenticatedPreview.status, 200)
+assert.equal((await authenticatedPreview.text()).includes('ТЕСТ ПРЕДПРОСМОТРА'), true)
 mkdirSync('output/playwright', { recursive: true })
 if (process.env.CMS_PREVIEW_SMOKE_SKIP_BROWSER === '1') {
   console.log(`Preview HTTP smoke passed: ${previewId}; public homepage unchanged.`)

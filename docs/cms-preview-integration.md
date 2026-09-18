@@ -40,8 +40,10 @@ query; the browser exchanges its fragment for an HttpOnly cookie. The preview
 route has a visible banner and noindex/private/no-store headers; analytics are
 not initialized there.
 
-Local checks: `node --experimental-strip-types --test tests/cms-preview-*.test.mjs`,
-`node node_modules/typescript/bin/tsc --noEmit`, `npm run build`, then run the
-local site with the test-only values in `tests/cms-preview-local-smoke.mjs`
-and execute that script. The site project currently has no noninteractive
-ESLint configuration, so `npm run lint` prompts instead of checking code.
+Local checks: `node --test tests/cms-preview-*.test.mjs`,
+`node node_modules/typescript/bin/tsc --noEmit`, `npm run build`. For a
+deployed receiver, source the server-only preview environment and run
+`node tests/cms-preview-http-smoke.mjs` with
+`CMS_PREVIEW_SMOKE_ORIGIN` set to its loopback origin. The site project
+currently has no noninteractive ESLint configuration, so `npm run lint`
+prompts instead of checking code.
