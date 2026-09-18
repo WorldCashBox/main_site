@@ -1,10 +1,14 @@
+'use client'
+
 import Script from 'next/script'
+import { usePathname } from 'next/navigation'
 import { getMetrikaCounterId } from '@/lib/yandex-metrika'
 
 export default function YandexMetrika() {
+  const pathname = usePathname()
   const counterId = getMetrikaCounterId()
 
-  if (!counterId) {
+  if (!counterId || pathname?.startsWith('/cms-preview/')) {
     return null
   }
 

@@ -1,11 +1,13 @@
 'use client'
 
 import Script from 'next/script'
+import { usePathname } from 'next/navigation'
 import { getGaMeasurementId } from '@/lib/google-analytics'
 
 export default function GoogleAnalytics() {
+  const pathname = usePathname()
   const measurementId = getGaMeasurementId()
-  if (!measurementId) return null
+  if (!measurementId || pathname?.startsWith('/cms-preview/')) return null
 
   return (
     <>

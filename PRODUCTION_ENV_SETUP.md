@@ -11,7 +11,8 @@
 1. Создайте файл `.env.production` в корне проекта на сервере:
 
 ```env
-SBIS_SERVICE_KEY=JT1lnlaqTJ9ImP7Lhu6SnrDJFO7gQk5mO0tv83wsok4nbzS9ri4VbbvCKVeQIHDoMkwGnSCjMAF04M8pIL5tcH4BzaPsLiNuCijBx8Hp44w13YBWo7I6ID
+SBIS_SERVICE_KEY=<server-only Saby service key>
+CONTENT_HUB_API_KEY=<server-only Content Hub key>
 SBIS_POINT_ID=206
 SBIS_PRICE_LIST_ID=15
 SBIS_WAREHOUSE_ID=284a42ba-97cc-4d9c-98af-00000000100a
@@ -25,50 +26,9 @@ pm2 restart ecosystem.config.js
 pm2 restart all
 ```
 
-### Вариант 2: Через PM2 ecosystem.config.js
-
-Отредактируйте файл `ecosystem.config.js` и добавьте переменные окружения в секцию `env`:
-
-```javascript
-module.exports = {
-  apps: [{
-    name: 'worldcashbox',
-    script: 'server.js',
-    env: {
-      SBIS_SERVICE_KEY: 'JT1lnlaqTJ9ImP7Lhu6SnrDJFO7gQk5mO0tv83wsok4nbzS9ri4VbbvCKVeQIHDoMkwGnSCjMAF04M8pIL5tcH4BzaPsLiNuCijBx8Hp44w13YBWo7I6ID',
-      SBIS_POINT_ID: '206',
-      SBIS_PRICE_LIST_ID: '15',
-      SBIS_WAREHOUSE_ID: '284a42ba-97cc-4d9c-98af-00000000100a',
-      SBIS_WAREHOUSE_NAME: 'Склад32',
-      NODE_ENV: 'production'
-    }
-  }]
-}
-```
-
-Затем перезапустите:
-```bash
-pm2 restart ecosystem.config.js
-```
-
-### Вариант 3: Системные переменные окружения
-
-Установите переменные окружения на уровне системы (Linux):
-
-```bash
-# Добавьте в ~/.bashrc или ~/.profile
-export SBIS_SERVICE_KEY="JT1lnlaqTJ9ImP7Lhu6SnrDJFO7gQk5mO0tv83wsok4nbzS9ri4VbbvCKVeQIHDoMkwGnSCjMAF04M8pIL5tcH4BzaPsLiNuCijBx8Hp44w13YBWo7I6ID"
-export SBIS_POINT_ID="206"
-export SBIS_PRICE_LIST_ID="15"
-export SBIS_WAREHOUSE_ID="284a42ba-97cc-4d9c-98af-00000000100a"
-export SBIS_WAREHOUSE_NAME="Склад32"
-
-# Примените изменения
-source ~/.bashrc
-
-# Перезапустите PM2
-pm2 restart all
-```
+Не добавляйте ключи в `ecosystem.config.js`, shell profile или документацию:
+эти файлы легко попадают в Git, бэкапы и журналы. Серверный
+`.env.production` должен быть вне Git и доступен только владельцу процесса.
 
 ## Проверка
 

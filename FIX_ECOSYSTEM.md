@@ -27,7 +27,6 @@ module.exports = {
       NODE_ENV: 'production',
       PORT: 3000,
       // Переменные для интеграции с СБИС
-      SBIS_SERVICE_KEY: 'JT1lnlaqTJ9ImP7Lhu6SnrDJFO7gQk5mO0tv83wsok4nbzS9ri4VbbvCKVeQIHDoMkwGnSCjMAF04M8pIL5tcH4BzaPsLiNuCijBx8Hp44w13YBWo7I6ID',
       SBIS_POINT_ID: '206',
       SBIS_PRICE_LIST_ID: '15',
       SBIS_WAREHOUSE_ID: '284a42ba-97cc-4d9c-98af-00000000100a',
@@ -51,8 +50,8 @@ node -c ecosystem.config.js
 # 4. Если ошибок нет, перезапустите PM2
 pm2 restart ecosystem.config.js --update-env
 
-# 5. Проверьте переменные
-pm2 env 0 | grep SBIS
+# 5. Проверьте наличие ключа, не выводя его значение
+grep -q '^SBIS_SERVICE_KEY=.' .env.production && echo 'SBIS_SERVICE_KEY present'
 ```
 
 ### Вариант 2: Редактировать вручную
@@ -73,7 +72,6 @@ module.exports = {
     env: {
       NODE_ENV: 'production',
       PORT: 3000,
-      SBIS_SERVICE_KEY: 'JT1lnlaqTJ9ImP7Lhu6SnrDJFO7gQk5mO0tv83wsok4nbzS9ri4VbbvCKVeQIHDoMkwGnSCjMAF04M8pIL5tcH4BzaPsLiNuCijBx8Hp44w13YBWo7I6ID',
       SBIS_POINT_ID: '206',
       SBIS_PRICE_LIST_ID: '15',
       SBIS_WAREHOUSE_ID: '284a42ba-97cc-4d9c-98af-00000000100a',
@@ -104,3 +102,4 @@ pm2 restart ecosystem.config.js --update-env
 - Убедитесь, что после каждого свойства в объекте `env` стоит запятая (кроме последнего)
 - Убедитесь, что все строковые значения в кавычках
 - Если `SBIS_SECRET_KEY` не используется в коде, удалите эту строку
+- Секреты должны храниться только в серверном `.env.production`, а не в PM2-конфиге.

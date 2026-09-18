@@ -11,6 +11,8 @@
 # next.js
 /.next/
 /out/
+/.preview-local/
+/output/playwright/
 
 # production
 /build
