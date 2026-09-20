@@ -12,7 +12,13 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 
 export async function GET() {
   const storageRoot = process.env.CMS_RELEASE_STORAGE_ROOT || ''
+  const releaseSecret = process.env.CMS_RELEASE_DELIVERY_SECRET || ''
+  const previewSecret = process.env.CMS_PREVIEW_DELIVERY_SECRET || ''
+
   if (!storageRoot) {
+    return NextResponse.json({ error: 'release_unavailable' }, { status: 503, headers: NO_STORE })
+  }
+  if (releaseSecret.length > 0 && previewSecret.length > 0 && releaseSecret === previewSecret) {
     return NextResponse.json({ error: 'release_unavailable' }, { status: 503, headers: NO_STORE })
   }
 

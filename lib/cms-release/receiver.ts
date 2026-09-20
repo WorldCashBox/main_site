@@ -6,6 +6,7 @@ import {
   readActivePointer,
   readStoredRelease,
   storeReleaseSnapshot,
+  type StoreOptions,
 } from './storage.ts'
 import { validateReleaseEnvelope } from './validate.ts'
 
@@ -17,8 +18,16 @@ export type DeploymentStatus = {
   observed_at: string | null
 }
 
-export function requireReleaseConfig(secret: string, storageRoot: string, checkoutRoot?: string): void {
+export function requireReleaseConfig(
+  secret: string,
+  storageRoot: string,
+  checkoutRoot?: string,
+  previewSecret: string = process.env.CMS_PREVIEW_DELIVERY_SECRET || '',
+): void {
   if (secret.length < 32 || !storageRoot) {
+    throw new ReleaseConfigError('release_unavailable')
+  }
+  if (previewSecret.length > 0 && previewSecret === secret) {
     throw new ReleaseConfigError('release_unavailable')
   }
   assertSafeStorageRoot(storageRoot, checkoutRoot)
@@ -30,7 +39,10 @@ export async function receiveRelease(input: {
   secret: string
   storageRoot: string
   checkoutRoot?: string
+  previewSecret?: string
   now?: Date
+  lockTimeoutMs?: number
+  lockRetryMs?: number
 }): Promise<{
   release_id: string
   manifest_checksum: string
@@ -40,7 +52,12 @@ export async function receiveRelease(input: {
   if (input.body.byteLength > CMS_RELEASE_MAX_BYTES) {
     throw new ReleaseRejected(413, 'snapshot_too_large')
   }
-  requireReleaseConfig(input.secret, input.storageRoot, input.checkoutRoot)
+  requireReleaseConfig(
+    input.secret,
+    input.storageRoot,
+    input.checkoutRoot,
+    input.previewSecret,
+  )
   verifyReleaseSignature(input.body, input.signature, input.secret)
 
   let parsed: unknown
@@ -53,7 +70,11 @@ export async function receiveRelease(input: {
   const envelope = validateReleaseEnvelope(parsed)
   const root = await prepareStorageRoot(input.storageRoot, input.checkoutRoot)
   const nowIso = (input.now ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z')
-  return storeReleaseSnapshot(root, envelope, nowIso)
+  const options: StoreOptions = {
+    lockTimeoutMs: input.lockTimeoutMs,
+    lockRetryMs: input.lockRetryMs,
+  }
+  return storeReleaseSnapshot(root, envelope, input.body, nowIso, options)
 }
 
 export async function getDeploymentStatus(input: {
@@ -83,4 +104,4 @@ export async function getDeploymentStatus(input: {
 export { ReleaseRejected, ReleaseConfigError } from './errors.ts'
 export { checksum, canonicalJson } from './canonical.ts'
 export { validateReleaseEnvelope } from './validate.ts'
-export { assertSafeStorageRoot } from './storage.ts'
+export { assertSafeStorageRoot, prepareStorageRoot } from './storage.ts'

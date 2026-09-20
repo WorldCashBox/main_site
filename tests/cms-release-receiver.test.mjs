@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { open, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile, stat, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -8,8 +8,11 @@ import {
   assertSafeStorageRoot,
   checksum,
   getDeploymentStatus,
+  prepareStorageRoot,
   receiveRelease,
+  requireReleaseConfig,
   validateReleaseEnvelope,
+  ReleaseConfigError,
 } from '../lib/cms-release/receiver.ts'
 
 const secret = 'release-test-secret-with-at-least-32-characters!!'
@@ -62,10 +65,13 @@ function sampleEnvelope(overrides = {}) {
   return base
 }
 
+function signBody(body) {
+  return `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`
+}
+
 function signed(envelope) {
   const body = Buffer.from(JSON.stringify(envelope))
-  const signature = `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`
-  return [body, signature]
+  return [body, signBody(body)]
 }
 
 async function withStore(run) {
@@ -88,11 +94,51 @@ test('first apply then identical replay', async () => {
     assert.equal(second.replay, true)
     assert.equal(first.release_id, second.release_id)
     assert.equal(first.applied_at, second.applied_at)
-    const { stat } = await import('node:fs/promises')
     const rootStat = await stat(storage)
     const fileStat = await stat(join(storage, 'releases', `${first.release_id}.json`))
     assert.equal(rootStat.mode & 0o777, 0o700)
     assert.equal(fileStat.mode & 0o777, 0o600)
+    const storedBytes = await readFile(join(storage, 'releases', `${first.release_id}.json`))
+    assert.ok(storedBytes.equals(body))
+  })
+})
+
+test('semantically equal body with different bytes is 409 and keeps snapshot', async () => {
+  await withStore(async (storage, checkout) => {
+    const envelope = sampleEnvelope()
+    const [body, signature] = signed(envelope)
+    await receiveRelease({ body, signature, secret, storageRoot: storage, checkoutRoot: checkout })
+
+    const reordered = {
+      manifest_checksum: envelope.manifest_checksum,
+      created_at: envelope.created_at,
+      assets: envelope.assets,
+      entries: envelope.entries,
+      renderer_contract: envelope.renderer_contract,
+      release_number: envelope.release_number,
+      environment: envelope.environment,
+      site_key: envelope.site_key,
+      org_id: envelope.org_id,
+      release_id: envelope.release_id,
+    }
+    const pretty = Buffer.from(JSON.stringify(reordered, null, 2))
+    assert.notEqual(pretty.equals(body), true)
+    validateReleaseEnvelope(JSON.parse(pretty.toString('utf8')))
+    const prettySig = signBody(pretty)
+
+    await assert.rejects(
+      receiveRelease({
+        body: pretty,
+        signature: prettySig,
+        secret,
+        storageRoot: storage,
+        checkoutRoot: checkout,
+      }),
+      (error) => error.code === 'release_replay_conflict' && error.status === 409,
+    )
+
+    const storedBytes = await readFile(join(storage, 'releases', `${envelope.release_id}.json`))
+    assert.ok(storedBytes.equals(body))
   })
 })
 
@@ -117,10 +163,8 @@ test('changed replay returns 409 and keeps original bytes', async () => {
       }),
       { code: 'release_replay_conflict' },
     )
-    const stored = JSON.parse(
-      await readFile(join(storage, 'releases', `${original.release_id}.json`), 'utf8'),
-    )
-    assert.equal(stored.entries[0].payload.hero.lead, 'Продажа и настройка')
+    const stored = await readFile(join(storage, 'releases', `${original.release_id}.json`))
+    assert.ok(stored.equals(body))
   })
 })
 
@@ -153,7 +197,7 @@ test('rejects missing/bad HMAC, oversized body and malformed JSON', async () => 
       { code: 'snapshot_too_large' },
     )
     const bad = Buffer.from('{not-json')
-    const badSig = `sha256=${createHmac('sha256', secret).update(bad).digest('hex')}`
+    const badSig = signBody(bad)
     await assert.rejects(
       receiveRelease({ body: bad, signature: badSig, secret, storageRoot: storage, checkoutRoot: checkout }),
       { code: 'invalid_json' },
@@ -240,42 +284,153 @@ test('deployment absent, valid and corrupt pointer fail closed', async () => {
       getDeploymentStatus({ storageRoot: storage, checkoutRoot: checkout }),
       { code: 'deployment_corrupt' },
     )
-
-    await writeFile(
-      join(storage, 'active.json'),
-      JSON.stringify({
-        release_id: envelope.release_id,
-        manifest_checksum: envelope.manifest_checksum,
-        applied_at: '2026-09-20T12:00:00Z',
-      }),
-      { mode: 0o600 },
-    )
-    await rm(join(storage, 'releases', `${envelope.release_id}.json`))
-    await assert.rejects(
-      getDeploymentStatus({ storageRoot: storage, checkoutRoot: checkout }),
-      { code: 'deployment_corrupt' },
-    )
   })
 })
 
-test('rejects storage inside checkout and traversal/symlink escape', async () => {
+test('POST does not overwrite corrupt active pointer', async () => {
+  await withStore(async (storage, checkout) => {
+    const first = sampleEnvelope({ release_number: 1 })
+    const [body1, sig1] = signed(first)
+    await receiveRelease({ body: body1, signature: sig1, secret, storageRoot: storage, checkoutRoot: checkout })
+
+    const corrupt = '{not-json-pointer'
+    await writeFile(join(storage, 'active.json'), corrupt, { mode: 0o600 })
+
+    const second = sampleEnvelope({ release_number: 2 })
+    const [body2, sig2] = signed(second)
+    await assert.rejects(
+      receiveRelease({ body: body2, signature: sig2, secret, storageRoot: storage, checkoutRoot: checkout }),
+      (error) => error.code === 'deployment_corrupt' && error.status === 503,
+    )
+
+    const pointerRaw = await readFile(join(storage, 'active.json'), 'utf8')
+    assert.equal(pointerRaw, corrupt)
+  })
+})
+
+test('stale release_number cannot roll back active deployment', async () => {
+  await withStore(async (storage, checkout) => {
+    const newer = sampleEnvelope({ release_number: 2 })
+    const older = sampleEnvelope({ release_number: 1 })
+    const [body2, sig2] = signed(newer)
+    const [body1, sig1] = signed(older)
+    await receiveRelease({ body: body2, signature: sig2, secret, storageRoot: storage, checkoutRoot: checkout })
+    await assert.rejects(
+      receiveRelease({ body: body1, signature: sig1, secret, storageRoot: storage, checkoutRoot: checkout }),
+      (error) => error.code === 'stale_release' && error.status === 409,
+    )
+    const status = await getDeploymentStatus({ storageRoot: storage, checkoutRoot: checkout })
+    assert.equal(status.release_id, newer.release_id)
+  })
+})
+
+test('same release_number with different id is release_number_conflict', async () => {
+  await withStore(async (storage, checkout) => {
+    const first = sampleEnvelope({ release_number: 1 })
+    const rival = sampleEnvelope({ release_number: 1 })
+    const [body1, sig1] = signed(first)
+    const [body2, sig2] = signed(rival)
+    await receiveRelease({ body: body1, signature: sig1, secret, storageRoot: storage, checkoutRoot: checkout })
+    await assert.rejects(
+      receiveRelease({ body: body2, signature: sig2, secret, storageRoot: storage, checkoutRoot: checkout }),
+      (error) => error.code === 'release_number_conflict' && error.status === 409,
+    )
+    const status = await getDeploymentStatus({ storageRoot: storage, checkoutRoot: checkout })
+    assert.equal(status.release_id, first.release_id)
+  })
+})
+
+test('concurrent release_number 1 and 2 leave active at number 2', async () => {
+  await withStore(async (storage, checkout) => {
+    const one = sampleEnvelope({ release_number: 1 })
+    const two = sampleEnvelope({ release_number: 2 })
+    const [body1, sig1] = signed(one)
+    const [body2, sig2] = signed(two)
+    const outcomes = await Promise.allSettled([
+      receiveRelease({ body: body1, signature: sig1, secret, storageRoot: storage, checkoutRoot: checkout }),
+      receiveRelease({ body: body2, signature: sig2, secret, storageRoot: storage, checkoutRoot: checkout }),
+    ])
+    assert.ok(outcomes.some((item) => item.status === 'fulfilled'))
+    const status = await getDeploymentStatus({ storageRoot: storage, checkoutRoot: checkout })
+    assert.equal(status.release_id, two.release_id)
+    assert.equal(status.manifest_checksum, two.manifest_checksum)
+  })
+})
+
+test('lock timeout fail closed does not change active state', async () => {
+  await withStore(async (storage, checkout) => {
+    const first = sampleEnvelope({ release_number: 1 })
+    const [body1, sig1] = signed(first)
+    await receiveRelease({ body: body1, signature: sig1, secret, storageRoot: storage, checkoutRoot: checkout })
+
+    await prepareStorageRoot(storage, checkout)
+    const lock = await open(join(storage, '.activation.lock'), 'wx', 0o600)
+    try {
+      const next = sampleEnvelope({ release_number: 2 })
+      const [body2, sig2] = signed(next)
+      await assert.rejects(
+        receiveRelease({
+          body: body2,
+          signature: sig2,
+          secret,
+          storageRoot: storage,
+          checkoutRoot: checkout,
+          lockTimeoutMs: 80,
+          lockRetryMs: 20,
+        }),
+        (error) => error.code === 'activation_busy' && error.status === 503,
+      )
+      const status = await getDeploymentStatus({ storageRoot: storage, checkoutRoot: checkout })
+      assert.equal(status.release_id, first.release_id)
+    } finally {
+      await lock.close()
+      await unlink(join(storage, '.activation.lock')).catch(() => undefined)
+    }
+  })
+})
+
+test('rejects storage inside checkout and symlink-parent escape before writes', async () => {
   await withStore(async (_storage, checkout) => {
     const inside = join(checkout, 'cms-releases')
     assert.throws(() => assertSafeStorageRoot(inside, checkout))
     assert.throws(() => assertSafeStorageRoot('/var/www/worldcashbox/cms', checkout))
     assert.throws(() => assertSafeStorageRoot('relative/path', checkout))
 
-    const storage = await mkdtemp(join(tmpdir(), 'wcb-release-safe-'))
+    const outside = await mkdtemp(join(tmpdir(), 'wcb-release-out-'))
     try {
-      await mkdir(join(storage, 'releases'), { recursive: true, mode: 0o700 })
-      const escapeTarget = await mkdtemp(join(tmpdir(), 'wcb-release-escape-'))
-      await symlink(escapeTarget, join(storage, 'releases', 'link-out'))
-      // UUID-only filenames prevent path traversal via release_id.
-      assert.throws(() => validateReleaseEnvelope(sampleEnvelope({ release_id: '../escape' })))
-      await rm(escapeTarget, { recursive: true, force: true })
+      const linkParent = join(outside, 'link-parent')
+      await symlink(checkout, linkParent)
+      const escaped = join(linkParent, 'cms-releases')
+      await assert.rejects(
+        prepareStorageRoot(escaped, checkout),
+        (error) => error instanceof ReleaseConfigError,
+      )
+      const checkoutEntries = await readdir(checkout)
+      assert.ok(!checkoutEntries.includes('cms-releases'))
     } finally {
-      await rm(storage, { recursive: true, force: true })
+      await rm(outside, { recursive: true, force: true })
     }
+  })
+})
+
+test('matching preview and release secrets fail closed', async () => {
+  await withStore(async (storage, checkout) => {
+    assert.throws(
+      () => requireReleaseConfig(secret, storage, checkout, secret),
+      (error) => error instanceof ReleaseConfigError,
+    )
+    const [body, signature] = signed(sampleEnvelope())
+    await assert.rejects(
+      receiveRelease({
+        body,
+        signature,
+        secret,
+        storageRoot: storage,
+        checkoutRoot: checkout,
+        previewSecret: secret,
+      }),
+      (error) => error instanceof ReleaseConfigError,
+    )
   })
 })
 
@@ -287,8 +442,10 @@ test('concurrent identical POST converges; concurrent changed POST cannot overwr
       receiveRelease({ body, signature, secret, storageRoot: storage, checkoutRoot: checkout }),
       receiveRelease({ body, signature, secret, storageRoot: storage, checkoutRoot: checkout }),
     ])
-    assert.equal(results.filter((item) => item.replay).length + results.filter((item) => !item.replay).length, 2)
+    assert.equal(results.length, 2)
     assert.equal(new Set(results.map((item) => item.release_id)).size, 1)
+    const stored = await readFile(join(storage, 'releases', `${envelope.release_id}.json`))
+    assert.ok(stored.equals(body))
 
     const modified = structuredClone(envelope)
     modified.entries[0].payload.hero.lead = 'Concurrent change'
@@ -313,9 +470,20 @@ test('concurrent identical POST converges; concurrent changed POST cannot overwr
       }),
     ])
     assert.ok(outcomes.every((item) => item.status === 'rejected'))
-    const stored = JSON.parse(
-      await readFile(join(storage, 'releases', `${envelope.release_id}.json`), 'utf8'),
+    const still = await readFile(join(storage, 'releases', `${envelope.release_id}.json`))
+    assert.ok(still.equals(body))
+  })
+})
+
+test('missing snapshot for valid-looking pointer fails closed', async () => {
+  await withStore(async (storage, checkout) => {
+    const envelope = sampleEnvelope()
+    const [body, signature] = signed(envelope)
+    await receiveRelease({ body, signature, secret, storageRoot: storage, checkoutRoot: checkout })
+    await rm(join(storage, 'releases', `${envelope.release_id}.json`))
+    await assert.rejects(
+      getDeploymentStatus({ storageRoot: storage, checkoutRoot: checkout }),
+      { code: 'deployment_corrupt' },
     )
-    assert.equal(stored.entries[0].payload.hero.lead, 'Продажа и настройка')
   })
 })

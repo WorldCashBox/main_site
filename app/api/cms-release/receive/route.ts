@@ -5,6 +5,7 @@ import {
   ReleaseConfigError,
   ReleaseRejected,
   receiveRelease,
+  requireReleaseConfig,
 } from '@/lib/cms-release/receiver.ts'
 
 export const runtime = 'nodejs'
@@ -15,7 +16,14 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 export async function POST(request: NextRequest) {
   const secret = process.env.CMS_RELEASE_DELIVERY_SECRET || ''
   const storageRoot = process.env.CMS_RELEASE_STORAGE_ROOT || ''
-  if (secret.length < 32 || !storageRoot) {
+  const previewSecret = process.env.CMS_PREVIEW_DELIVERY_SECRET || ''
+
+  try {
+    requireReleaseConfig(secret, storageRoot, undefined, previewSecret)
+  } catch (error) {
+    if (error instanceof ReleaseConfigError) {
+      return NextResponse.json({ error: 'release_unavailable' }, { status: 503, headers: NO_STORE })
+    }
     return NextResponse.json({ error: 'release_unavailable' }, { status: 503, headers: NO_STORE })
   }
 
@@ -26,6 +34,7 @@ export async function POST(request: NextRequest) {
       signature: request.headers.get('x-wcb-release-signature'),
       secret,
       storageRoot,
+      previewSecret,
     })
     return NextResponse.json(receipt, {
       status: receipt.replay ? 200 : 201,
