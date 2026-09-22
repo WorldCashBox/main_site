@@ -1,10 +1,12 @@
 import { readFile, readdir } from 'fs/promises'
 import { join } from 'path'
+import { unstable_noStore as noStore } from 'next/cache'
 import { Article } from '@/lib/articles'
+import { resolveBlogPublicRenderSource } from '@/lib/cms-blog-public'
 
 const articlesDir = join(process.cwd(), 'data', 'articles')
 
-export async function getArticlesServer(): Promise<Article[]> {
+async function readLegacyArticles(): Promise<Article[]> {
   try {
     const files = await readdir(articlesDir)
     const jsonFiles = files.filter((file) => file.endsWith('.json'))
@@ -20,6 +22,15 @@ export async function getArticlesServer(): Promise<Article[]> {
   } catch {
     return []
   }
+}
+
+export async function getArticlesServer(): Promise<Article[]> {
+  noStore()
+  const source = await resolveBlogPublicRenderSource()
+  if (source.kind === 'cms') {
+    return source.model.articles
+  }
+  return readLegacyArticles()
 }
 
 export async function getArticleBySlugServer(slug: string): Promise<Article | null> {

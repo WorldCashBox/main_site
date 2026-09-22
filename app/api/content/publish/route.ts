@@ -3,6 +3,7 @@ import { join } from 'path'
 import { revalidatePath } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
 import type { Article } from '@/lib/articles'
+import { isCmsBlogWriteRetired } from '@/lib/cms-blog-public'
 
 function checkAuth(request: NextRequest): boolean {
   const expected = process.env.CONTENT_HUB_API_KEY
@@ -30,6 +31,12 @@ function validateArticle(data: unknown): data is Article {
 export async function POST(request: NextRequest) {
   if (!checkAuth(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (isCmsBlogWriteRetired()) {
+    return NextResponse.json(
+      { error: 'legacy_articles_read_only' },
+      { status: 409 }
+    )
   }
 
   let body: unknown
