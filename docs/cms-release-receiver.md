@@ -1,14 +1,15 @@
-# CMS release receiver (dark, Slice 04)
+# CMS release receiver (dark, Slices 04–05)
 
 Isolated production-release endpoints for Sites CMS:
 
 - `POST /api/cms-release/receive`
 - `GET /api/cms-release/deployment`
 
-The receiver validates HMAC, identity, `page.home@1` schema and checksums, then
-stores immutable snapshots under `CMS_RELEASE_STORAGE_ROOT`. The public homepage,
-Hero, SEO and legacy `data/products.json` / `data/promotions.json` /
-`data/articles/` are not read or written by this path.
+The receiver validates HMAC, identity, the backward-compatible release contract
+and checksums, then stores immutable snapshots under
+`CMS_RELEASE_STORAGE_ROOT`. It does not fetch media URLs or write media files.
+The public homepage, Hero, SEO and legacy `data/products.json` /
+`data/promotions.json` / `data/articles/` are not read or written by this path.
 
 ## Runtime configuration
 
@@ -86,9 +87,29 @@ inside the Git checkout or `/var/www/worldcashbox`. After mkdir it re-checks
 
 ## Contract
 
-Accepts only `org_id=wcb`, `site_key=worldcashbox`, `environment=production`,
-`renderer_contract=worldcashbox@1`, one `page.home` / `route:/` / schema 1 entry,
-and empty `assets`. Max body 64 KiB. Signature header:
+Accepts only `org_id=wcb`, `site_key=worldcashbox`, and
+`environment=production`, with either:
+
+- `renderer_contract=worldcashbox@1`: exactly the Slice 04 contract—one
+  `page.home` / `route:/` / schema 1 entry and empty `assets`;
+- `renderer_contract=worldcashbox@2`: one `page.home` / `route:/` / schema 2
+  entry followed by zero or more `promotion` / schema 1 entries. Promotion keys
+  are `promotion:<positive id>`, match `payload.id`, and keys and revision IDs
+  are unique.
+
+V2 payload media references use exactly `asset_id`, `version_id`, `variant`,
+and `alt`. Each reference must resolve to exactly one deduplicated descriptor
+containing exactly `asset_id`, `version_id`, `variant`, `media_type`, `width`,
+`height`, `byte_size`, `sha256`, and `url`; unreferenced descriptors are
+rejected. Descriptor URLs must be HTTPS without embedded credentials. Public
+raster types are JPEG, PNG, WebP, and GIF; SVG is not accepted. Dimensions are
+positive and at most 16384 pixels per side, and a descriptor byte size is
+positive and at most 20 MiB.
+
+Both contracts require exact keys, UUIDs, canonical payload and manifest
+checksums, and a valid RFC3339 timestamp. The Slice 04 v1 limit remains 64 KiB;
+the total v2 raw-envelope limit is 1 MiB, matching the Sites producer default.
+Signature header:
 `X-WCB-Release-Signature: sha256=<hex>` over raw body bytes.
 
 Vendored schema: `contracts/cms-release/page_home_v1.json`.

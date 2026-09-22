@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { open, mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile, stat, readdir } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { platform, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
@@ -12,6 +12,7 @@ import {
   receiveRelease,
   requireReleaseConfig,
   validateReleaseEnvelope,
+  CMS_RELEASE_MAX_BYTES,
   ReleaseConfigError,
 } from '../lib/cms-release/receiver.ts'
 
@@ -65,6 +66,81 @@ function sampleEnvelope(overrides = {}) {
   return base
 }
 
+function finalizeEnvelope(envelope) {
+  const { manifest_checksum: _ignored, ...unsigned } = envelope
+  return { ...unsigned, manifest_checksum: checksum(unsigned) }
+}
+
+function mediaRef(asset, alt) {
+  return {
+    asset_id: asset.asset_id,
+    version_id: asset.version_id,
+    variant: asset.variant,
+    alt,
+  }
+}
+
+function sampleBundleEnvelope(overrides = {}) {
+  const asset = {
+    asset_id: randomUUID(),
+    version_id: randomUUID(),
+    variant: 'lg',
+    media_type: 'image/webp',
+    width: 1200,
+    height: 800,
+    byte_size: 42_000,
+    sha256: 'a'.repeat(64),
+    url: 'https://media.example.test/variants/home/lg.webp',
+  }
+  const home = heroPayload()
+  home.hero.media = {
+    left: mediaRef(asset, 'Кассовое оборудование'),
+    right: mediaRef(asset, 'POS-система'),
+  }
+  const promotion = {
+    id: 7,
+    title: 'Акция',
+    description: 'Описание акции',
+    date: '2026-09-01T00:00:00Z',
+    validUntil: '2026-10-01T00:00:00Z',
+    badge: 'SALE',
+    image: '/images/promotion.webp',
+    productName: '',
+    order: 0,
+    media: mediaRef(asset, 'Акционный товар'),
+  }
+  const base = {
+    release_id: randomUUID(),
+    org_id: 'wcb',
+    site_key: 'worldcashbox',
+    environment: 'production',
+    release_number: 2,
+    renderer_contract: 'worldcashbox@2',
+    entries: [
+      {
+        content_type: 'page.home',
+        entry_key: 'route:/',
+        schema_version: 2,
+        revision_id: randomUUID(),
+        payload_checksum: checksum(home),
+        payload: home,
+      },
+      {
+        content_type: 'promotion',
+        entry_key: 'promotion:7',
+        schema_version: 1,
+        revision_id: randomUUID(),
+        payload_checksum: checksum(promotion),
+        payload: promotion,
+      },
+    ],
+    assets: [asset],
+    created_at: '2026-09-21T12:00:00Z',
+    ...overrides,
+  }
+  return finalizeEnvelope(base)
+}
+
 function signBody(body) {
   return `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`
 }
@@ -96,11 +172,51 @@ test('first apply then identical replay', async () => {
     assert.equal(first.applied_at, second.applied_at)
     const rootStat = await stat(storage)
     const fileStat = await stat(join(storage, 'releases', `${first.release_id}.json`))
-    assert.equal(rootStat.mode & 0o777, 0o700)
-    assert.equal(fileStat.mode & 0o777, 0o600)
+    if (platform() !== 'win32') {
+      assert.equal(rootStat.mode & 0o777, 0o700)
+      assert.equal(fileStat.mode & 0o777, 0o600)
+    }
     const storedBytes = await readFile(join(storage, 'releases', `${first.release_id}.json`))
     assert.ok(storedBytes.equals(body))
   })
+})
+
+test('accepts and exactly replays a worldcashbox@2 bundle', async () => {
+  await withStore(async (storage, checkout) => {
+    const envelope = sampleBundleEnvelope()
+    const [body, signature] = signed(envelope)
+    let fetchCalled = false
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = async () => {
+      fetchCalled = true
+      throw new Error('receiver must not fetch media')
+    }
+    try {
+      const first = await receiveRelease({
+        body, signature, secret, storageRoot: storage, checkoutRoot: checkout,
+      })
+      const replay = await receiveRelease({
+        body, signature, secret, storageRoot: storage, checkoutRoot: checkout,
+      })
+      assert.equal(first.replay, false)
+      assert.equal(replay.replay, true)
+      assert.equal(fetchCalled, false)
+      const stored = await readFile(join(storage, 'releases', `${envelope.release_id}.json`))
+      assert.ok(stored.equals(body))
+      const status = await getDeploymentStatus({ storageRoot: storage, checkoutRoot: checkout })
+      assert.equal(status.release_id, envelope.release_id)
+      assert.equal(status.manifest_checksum, envelope.manifest_checksum)
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
+})
+
+test('accepts a worldcashbox@2 home bundle with no promotions', () => {
+  const envelope = sampleBundleEnvelope()
+  envelope.entries = [envelope.entries[0]]
+  envelope.manifest_checksum = finalizeEnvelope(envelope).manifest_checksum
+  assert.equal(validateReleaseEnvelope(envelope).renderer_contract, 'worldcashbox@2')
 })
 
 test('semantically equal body with different bytes is 409 and keeps snapshot', async () => {
@@ -188,7 +304,7 @@ test('rejects missing/bad HMAC, oversized body and malformed JSON', async () => 
     )
     await assert.rejects(
       receiveRelease({
-        body: Buffer.alloc(64 * 1024 + 1),
+        body: Buffer.alloc(CMS_RELEASE_MAX_BYTES + 1),
         signature,
         secret,
         storageRoot: storage,
@@ -241,6 +357,79 @@ test('rejects wrong identity, entry shape, assets and checksums', async () => {
   const manifestBad = structuredClone(base)
   manifestBad.manifest_checksum = `sha256:${'b'.repeat(64)}`
   assert.throws(() => validateReleaseEnvelope(manifestBad), { code: 'checksum_mismatch' })
+})
+
+test('rejects malformed worldcashbox@2 entries and promotion identity drift', () => {
+  const mutations = [
+    (s) => { s.entries[0].schema_version = 1 },
+    (s) => { s.entries[0].payload.hero.media.extra = s.entries[0].payload.hero.media.left },
+    (s) => { s.entries[1].entry_key = 'promotion:8' },
+    (s) => { s.entries[1].payload.id = 0 },
+    (s) => { s.entries[1].payload.order = -1 },
+    (s) => { s.entries[1].revision_id = s.entries[0].revision_id },
+    (s) => { s.entries.push(structuredClone(s.entries[1])) },
+    (s) => { s.entries[1].payload.extra = true },
+  ]
+  for (const mutate of mutations) {
+    const invalid = sampleBundleEnvelope()
+    mutate(invalid)
+    for (const entry of invalid.entries) {
+      entry.payload_checksum = checksum(entry.payload)
+    }
+    invalid.manifest_checksum = finalizeEnvelope(invalid).manifest_checksum
+    assert.throws(() => validateReleaseEnvelope(invalid))
+  }
+})
+
+test('rejects missing, unreferenced and duplicate asset descriptors', () => {
+  for (const mutate of [
+    (s) => { s.assets = [] },
+    (s) => { s.assets.push({ ...s.assets[0], version_id: randomUUID() }) },
+    (s) => { s.assets.push(structuredClone(s.assets[0])) },
+    (s) => { s.entries[0].payload.hero.media.left.version_id = randomUUID() },
+  ]) {
+    const invalid = sampleBundleEnvelope()
+    mutate(invalid)
+    for (const entry of invalid.entries) {
+      entry.payload_checksum = checksum(entry.payload)
+    }
+    invalid.manifest_checksum = finalizeEnvelope(invalid).manifest_checksum
+    assert.throws(() => validateReleaseEnvelope(invalid))
+  }
+})
+
+test('rejects unsafe or nonsensical public asset descriptors', () => {
+  const mutations = [
+    (s) => { s.assets[0].url = 'http://media.example.test/image.webp' },
+    (s) => { s.assets[0].url = 'https://user:pass@media.example.test/image.webp' },
+    (s) => { s.assets[0].media_type = 'image/svg+xml' },
+    (s) => { s.assets[0].width = 0 },
+    (s) => { s.assets[0].height = 16_385 },
+    (s) => { s.assets[0].byte_size = 20 * 1024 * 1024 + 1 },
+    (s) => { s.assets[0].sha256 = 'not-a-checksum' },
+    (s) => { s.assets[0].asset_id = 'not-a-uuid' },
+  ]
+  for (const mutate of mutations) {
+    const invalid = sampleBundleEnvelope()
+    mutate(invalid)
+    invalid.manifest_checksum = finalizeEnvelope(invalid).manifest_checksum
+    assert.throws(() => validateReleaseEnvelope(invalid), { code: 'invalid_asset' })
+  }
+})
+
+test('rejects oversized worldcashbox@2 envelope before storage', async () => {
+  await withStore(async (storage, checkout) => {
+    const envelope = sampleBundleEnvelope()
+    envelope.entries[1].payload.description = 'x'.repeat(CMS_RELEASE_MAX_BYTES)
+    envelope.entries[1].payload_checksum = checksum(envelope.entries[1].payload)
+    envelope.manifest_checksum = finalizeEnvelope(envelope).manifest_checksum
+    const [body, signature] = signed(envelope)
+    await assert.rejects(
+      receiveRelease({ body, signature, secret, storageRoot: storage, checkoutRoot: checkout }),
+      { code: 'snapshot_too_large', status: 413 },
+    )
+    assert.deepEqual(await readdir(storage), [])
+  })
 })
 
 test('crash-equivalent snapshot without pointer recovers on identical POST', async () => {
@@ -396,19 +585,21 @@ test('rejects storage inside checkout and symlink-parent escape before writes', 
     assert.throws(() => assertSafeStorageRoot('/var/www/worldcashbox/cms', checkout))
     assert.throws(() => assertSafeStorageRoot('relative/path', checkout))
 
-    const outside = await mkdtemp(join(tmpdir(), 'wcb-release-out-'))
-    try {
-      const linkParent = join(outside, 'link-parent')
-      await symlink(checkout, linkParent)
-      const escaped = join(linkParent, 'cms-releases')
-      await assert.rejects(
-        prepareStorageRoot(escaped, checkout),
-        (error) => error instanceof ReleaseConfigError,
-      )
-      const checkoutEntries = await readdir(checkout)
-      assert.ok(!checkoutEntries.includes('cms-releases'))
-    } finally {
-      await rm(outside, { recursive: true, force: true })
+    if (platform() !== 'win32') {
+      const outside = await mkdtemp(join(tmpdir(), 'wcb-release-out-'))
+      try {
+        const linkParent = join(outside, 'link-parent')
+        await symlink(checkout, linkParent)
+        const escaped = join(linkParent, 'cms-releases')
+        await assert.rejects(
+          prepareStorageRoot(escaped, checkout),
+          (error) => error instanceof ReleaseConfigError,
+        )
+        const checkoutEntries = await readdir(checkout)
+        assert.ok(!checkoutEntries.includes('cms-releases'))
+      } finally {
+        await rm(outside, { recursive: true, force: true })
+      }
     }
   })
 })

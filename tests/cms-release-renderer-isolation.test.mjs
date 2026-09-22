@@ -25,6 +25,19 @@ test('homepage and Hero do not import CMS release storage or receiver', async ()
   }
 })
 
+test('release receiver stays dark and never touches renderer or legacy content', async () => {
+  const files = [
+    'lib/cms-release/receiver.ts',
+    'lib/cms-release/storage.ts',
+    'lib/cms-release/validate.ts',
+  ]
+  const source = (await Promise.all(files.map(read))).join('\n')
+  assert.doesNotMatch(source, /\bfetch\s*\(/)
+  assert.doesNotMatch(source, /data[\\/](?:products|promotions)\.json/)
+  assert.doesNotMatch(source, /data[\\/]articles/)
+  assert.doesNotMatch(source, /app[\\/]page|components[\\/]Hero/)
+})
+
 test('vendored page.home@1 contract matches Sites provenance note', async () => {
   const schema = await read('contracts/cms-release/page_home_v1.json')
   const provenance = await read('contracts/cms-release/PROVENANCE.md')

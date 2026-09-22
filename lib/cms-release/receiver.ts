@@ -10,7 +10,8 @@ import {
 } from './storage.ts'
 import { validateReleaseEnvelope } from './validate.ts'
 
-export const CMS_RELEASE_MAX_BYTES = 64 * 1024
+export const CMS_RELEASE_MAX_BYTES = 1024 * 1024
+const CMS_RELEASE_V1_MAX_BYTES = 64 * 1024
 
 export type DeploymentStatus = {
   release_id: string | null
@@ -68,6 +69,12 @@ export async function receiveRelease(input: {
   }
 
   const envelope = validateReleaseEnvelope(parsed)
+  if (
+    envelope.renderer_contract === 'worldcashbox@1' &&
+    input.body.byteLength > CMS_RELEASE_V1_MAX_BYTES
+  ) {
+    throw new ReleaseRejected(413, 'snapshot_too_large')
+  }
   const root = await prepareStorageRoot(input.storageRoot, input.checkoutRoot)
   const nowIso = (input.now ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z')
   const options: StoreOptions = {
