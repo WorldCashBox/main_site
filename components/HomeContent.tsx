@@ -12,10 +12,11 @@ import FaqSection from '@/components/seo/FaqSection'
 import PageSeoExtras from '@/components/seo/PageSeoExtras'
 import { HOME_FAQ } from '@/lib/seo/pages'
 import type { HeroCopy } from '@/lib/cms-hero'
+import type { PublicHeroModel } from '@/lib/cms-public'
 
 type Props = {
   products: Awaited<ReturnType<typeof import('@/lib/products-server').getProductsServer>>
-  heroCopy?: HeroCopy
+  heroCopy?: HeroCopy | PublicHeroModel
 }
 
 export default function HomeContent({ products, heroCopy }: Props) {

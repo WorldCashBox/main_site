@@ -1,4 +1,4 @@
-# CMS release receiver (dark, Slices 04–05)
+# CMS release receiver and public cutover (Slices 04–06)
 
 Isolated production-release endpoints for Sites CMS:
 
@@ -8,8 +8,9 @@ Isolated production-release endpoints for Sites CMS:
 The receiver validates HMAC, identity, the backward-compatible release contract
 and checksums, then stores immutable snapshots under
 `CMS_RELEASE_STORAGE_ROOT`. It does not fetch media URLs or write media files.
-The public homepage, Hero, SEO and legacy `data/products.json` /
-`data/promotions.json` / `data/articles/` are not read or written by this path.
+The receiver itself never reads or writes legacy `data/products.json` /
+`data/promotions.json` / `data/articles/`. Public homepage hero and promotions
+may optionally read a pinned snapshot through `lib/cms-public` (Slice 06).
 
 ## Runtime configuration
 
@@ -113,6 +114,29 @@ Signature header:
 `X-WCB-Release-Signature: sha256=<hex>` over raw body bytes.
 
 Vendored schema: `contracts/cms-release/page_home_v1.json`.
+
+## Public renderer cutover (Slice 06)
+
+Server-only public source selection for the homepage hero and `/api/promotions`:
+
+- `CMS_PUBLIC_RENDER_MODE=legacy|shadow|cms` (default `legacy`)
+- `CMS_PUBLIC_RELEASE_ID=<uuid>` required for `shadow` and `cms`
+- `CMS_RELEASE_STORAGE_ROOT` — same absolute path used by the receiver
+
+The public reader does **not** follow `active.json` automatically. It reads the
+pinned `releases/<release_id>.json`, verifies the active pointer matches that
+release and checksum, re-validates the envelope with the receiver rules, then
+maps a typed renderer model. Any failure selects the complete legacy source
+(hero constants + `data/promotions.json`) for that request.
+
+`shadow` validates and resolves the pin but still renders legacy output.
+`cms` renders the pin. When mode is `cms`, legacy promotion admin mutations
+return HTTP 409 `legacy_promotions_read_only`.
+
+`GET /api/health` exposes only `renderer: legacy | cms | legacy_fallback`.
+
+Adapter: `lib/cms-public/`. Homepage and public routes must not import
+`lib/cms-release` directly.
 
 ## Checks
 

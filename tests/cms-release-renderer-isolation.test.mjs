@@ -10,19 +10,34 @@ async function read(path) {
   return readFile(join(root, path), 'utf8')
 }
 
-test('homepage and Hero do not import CMS release storage or receiver', async () => {
+test('homepage and Hero use only the dedicated cms-public adapter', async () => {
   const files = [
     'app/page.tsx',
     'components/Hero.tsx',
     'app/layout.tsx',
+    'app/api/promotions/route.ts',
+    'app/api/health/route.ts',
   ]
   for (const file of files) {
     const source = await read(file)
-    assert.doesNotMatch(source, /cms-release/)
+    assert.doesNotMatch(source, /lib\/cms-release/)
     assert.doesNotMatch(source, /CMS_RELEASE_STORAGE_ROOT/)
     assert.doesNotMatch(source, /active\.json/)
-    assert.doesNotMatch(source, /getDeploymentStatus|receiveRelease|readActivePointer/)
+    assert.doesNotMatch(source, /getDeploymentStatus|receiveRelease|readActivePointer|readStoredRelease/)
   }
+
+  const page = await read('app/page.tsx')
+  assert.match(page, /@\/lib\/cms-public/)
+  const promotions = await read('app/api/promotions/route.ts')
+  assert.match(promotions, /@\/lib\/cms-public/)
+})
+
+test('cms-public adapter is the only renderer path into release storage', async () => {
+  const adapter = await read('lib/cms-public/snapshot-reader.ts')
+  assert.match(adapter, /readStoredRelease/)
+  assert.match(adapter, /readActivePointer/)
+  assert.doesNotMatch(adapter, /\bfetch\s*\(/)
+  assert.doesNotMatch(adapter, /data[\\/](?:products|promotions)\.json/)
 })
 
 test('release receiver stays dark and never touches renderer or legacy content', async () => {
@@ -36,6 +51,7 @@ test('release receiver stays dark and never touches renderer or legacy content',
   assert.doesNotMatch(source, /data[\\/](?:products|promotions)\.json/)
   assert.doesNotMatch(source, /data[\\/]articles/)
   assert.doesNotMatch(source, /app[\\/]page|components[\\/]Hero/)
+  assert.doesNotMatch(source, /cms-public/)
 })
 
 test('vendored page.home@1 contract matches Sites provenance note', async () => {
