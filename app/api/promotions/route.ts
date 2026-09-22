@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
+import { resolvePublicRenderSource } from '@/lib/cms-public'
 
 interface Promotion {
   id: number
@@ -13,7 +14,6 @@ interface Promotion {
   productName?: string
 }
 
-// Admin edits live on the server — never bake this JSON into the build
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
@@ -25,19 +25,27 @@ const noStoreHeaders = {
   Expires: '0',
 }
 
-// Публичный endpoint для получения акций
+async function readLegacyPromotions(): Promise<Promotion[]> {
+  try {
+    const content = await readFile(promotionsFilePath, 'utf-8')
+    const promotions = JSON.parse(content)
+    return Array.isArray(promotions) ? promotions : []
+  } catch {
+    return []
+  }
+}
+
 export async function GET() {
   try {
-    let promotions: Promotion[] = []
-    try {
-      const content = await readFile(promotionsFilePath, 'utf-8')
-      promotions = JSON.parse(content)
-      if (!Array.isArray(promotions)) {
-        promotions = []
-      }
-    } catch {
-      // Файл не существует, возвращаем пустой массив
+    const source = await resolvePublicRenderSource()
+    if (source.kind === 'cms') {
+      const promotions = source.model.promotions.map(
+        ({ order: _order, ...promotion }) => promotion,
+      )
+      return NextResponse.json({ promotions }, { headers: noStoreHeaders })
     }
+
+    const promotions = await readLegacyPromotions()
     return NextResponse.json({ promotions }, { headers: noStoreHeaders })
   } catch (error) {
     console.error('Error reading promotions:', error)

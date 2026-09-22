@@ -4,9 +4,33 @@ import { motion } from 'framer-motion'
 import { ArrowRight, CheckCircle, Sparkles, Zap } from 'lucide-react'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { DEFAULT_HERO_COPY, type HeroCopy } from '@/lib/cms-hero'
+import type { PublicHeroModel } from '@/lib/cms-public'
 
-export default function Hero({ copy = DEFAULT_HERO_COPY }: { copy?: HeroCopy }) {
+const LEGACY_MEDIA = {
+  left: {
+    src: '/images/hero/WhatsApp Image 2025-11-24 at 15.39.06 (1).jpeg',
+    alt: 'Кассовое оборудование и POS-системы WorldCashbox',
+  },
+  right: {
+    src: '/images/hero/WhatsApp Image 2025-11-24 at 15.39.08 (2).jpeg',
+    alt: 'Автоматизация бизнеса — WorldCashbox Владивосток',
+  },
+} as const
+
+type HeroProps = {
+  copy?: HeroCopy | PublicHeroModel
+}
+
+function resolveMedia(copy: HeroCopy | PublicHeroModel) {
+  if ('media' in copy && copy.media?.left?.src && copy.media?.right?.src) {
+    return copy.media
+  }
+  return LEGACY_MEDIA
+}
+
+export default function Hero({ copy = DEFAULT_HERO_COPY }: HeroProps) {
   const { openAssistant } = useAssistant()
+  const media = resolveMedia(copy)
 
   return (
     <section className="relative min-h-0 md:min-h-screen flex items-center justify-center overflow-hidden text-white">
@@ -14,16 +38,16 @@ export default function Hero({ copy = DEFAULT_HERO_COPY }: { copy?: HeroCopy }) 
       <div className="absolute inset-0 flex">
         <div className="flex-1 relative">
           <img
-            src="/images/hero/WhatsApp Image 2025-11-24 at 15.39.06 (1).jpeg"
-            alt="Кассовое оборудование и POS-системы WorldCashbox"
+            src={media.left.src}
+            alt={media.left.alt}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-black/40"></div>
         </div>
         <div className="hidden md:block flex-1 relative">
           <img
-            src="/images/hero/WhatsApp Image 2025-11-24 at 15.39.08 (2).jpeg"
-            alt="Автоматизация бизнеса — WorldCashbox Владивосток"
+            src={media.right.src}
+            alt={media.right.alt}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-black/40"></div>
