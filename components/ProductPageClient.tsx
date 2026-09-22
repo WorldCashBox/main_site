@@ -14,7 +14,8 @@ import {
   Shield,
   ChevronDown,
 } from 'lucide-react'
-import { Product, categories } from '@/data/products'
+import { Product } from '@/data/products'
+import type { Category } from '@/lib/categories-types'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import RequestForm from '@/components/RequestForm'
@@ -34,11 +35,13 @@ const VISIBLE_VARIANTS = 3
 type ProductPageClientProps = {
   product: Product
   variants?: Product[]
+  categories?: Category[]
 }
 
 export default function ProductPageClient({
   product,
   variants = [],
+  categories = [],
 }: ProductPageClientProps) {
   const router = useRouter()
   const [selected, setSelected] = useState(product)

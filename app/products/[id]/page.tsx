@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import ProductPageClient from '@/components/ProductPageClient'
 import JsonLd from '@/components/seo/JsonLd'
 import { getProductByIdServer, getProductsServer } from '@/lib/products-server'
+import { getCategoriesServer } from '@/lib/categories-server'
 import {
   buildProductBreadcrumbJsonLd,
   buildProductJsonLd,
@@ -28,7 +29,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
-  const products = await getProductsServer()
+  const [products, categories] = await Promise.all([
+    getProductsServer(),
+    getCategoriesServer(),
+  ])
   const product = products.find((item) => item.id === params.id) ?? null
 
   if (!product) {
@@ -42,8 +46,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
   return (
     <>
       <JsonLd data={buildProductJsonLd(product)} />
-      <JsonLd data={buildProductBreadcrumbJsonLd(product)} />
-      <ProductPageClient product={product} variants={variants} />
+      <JsonLd data={buildProductBreadcrumbJsonLd(product, categories)} />
+      <ProductPageClient
+        product={product}
+        variants={variants}
+        categories={categories}
+      />
     </>
   )
 }

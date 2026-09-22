@@ -9,10 +9,21 @@ import {
   saveCategoriesServer,
 } from '@/lib/categories-server'
 import { CategorySubcategory } from '@/lib/categories-types'
+import { isCmsCatalogWriteRetired } from '@/lib/cms-catalog-public'
 
 async function checkAuth() {
   return await isAdminAuthenticated()
 }
+
+const retiredResponse = () =>
+  NextResponse.json(
+    {
+      error: 'legacy_catalog_read_only',
+      message:
+        'Public catalog is served from Sites CMS. Edit catalog data in Sites, then pin the new catalog release.',
+    },
+    { status: 409 },
+  )
 
 export async function POST(
   request: NextRequest,
@@ -20,6 +31,9 @@ export async function POST(
 ) {
   if (!(await checkAuth())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (isCmsCatalogWriteRetired()) {
+    return retiredResponse()
   }
 
   try {

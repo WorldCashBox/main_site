@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { readFile, writeFile } from 'fs/promises'
-import { join } from 'path'
 import { Product } from '@/data/products'
 import { 
   getSBISPriceLists, 
@@ -16,13 +14,17 @@ import {
   getSBISCompanies,
   getSBISCompanyWarehouses
 } from '@/lib/sbis-stock'
+import { isAdminAuthenticated } from '@/lib/office-auth'
+import {
+  authorizeSiteSbisRequest,
+  cmsSbisSyncProducts,
+} from '@/lib/cms-catalog-sync'
+import { getProductsServer } from '@/lib/products-server'
 
 // Помечаем route как динамический, так как он использует process.env и файловую систему
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 export const maxDuration = 1800 // 30 минут для синхронизации цен
-
-const productsJsonPath = join(process.cwd(), 'data', 'products.json')
 
 /**
  * API endpoint для синхронизации цен товаров из СБИС
@@ -39,11 +41,10 @@ const productsJsonPath = join(process.cwd(), 'data', 'products.json')
  */
 export async function POST(request: NextRequest) {
   try {
-    // Проверка авторизации (опционально, можно добавить проверку токена)
-    // const authHeader = request.headers.get('authorization')
-    // if (!authHeader || authHeader !== `Bearer ${process.env.ADMIN_API_KEY}`) {
-    //   return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    // }
+    const isAdmin = await isAdminAuthenticated()
+    if (!authorizeSiteSbisRequest(request.headers.get('authorization'), isAdmin)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
 
     const body = await request.json().catch(() => ({}))
     
@@ -123,14 +124,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Загружаем товары
+    // Загружаем товары из публичного resolver
     let products: Product[] = []
     try {
-      const content = await readFile(productsJsonPath, 'utf-8')
-      products = JSON.parse(content)
-      if (!Array.isArray(products)) {
-        products = []
-      }
+      products = await getProductsServer()
     } catch (error) {
       console.error('Ошибка чтения товаров:', error)
       return NextResponse.json(
@@ -537,26 +534,48 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Сохраняем обновленные товары
+    // Пишем только изменившиеся commerce-поля в CMS (revision-only, без publish)
+    const syncItems = products
+      .filter((product) => product.sbisId !== undefined)
+      .map((product) => {
+        const item: Record<string, unknown> = { id: product.id }
+        if (typeof product.name === 'string') item.name = product.name
+        if (typeof product.price === 'number') item.price = product.price
+        if (typeof product.stock === 'number') item.stock = product.stock
+        if (typeof product.inStock === 'boolean') item.inStock = product.inStock
+        if (product.priceUpdatedAt) item.priceUpdatedAt = product.priceUpdatedAt
+        if (product.stockUpdatedAt) item.stockUpdatedAt = product.stockUpdatedAt
+        if (product.sbisId !== undefined) item.sbisId = product.sbisId
+        if (typeof product.sbisPriceListId === 'number') {
+          item.sbisPriceListId = product.sbisPriceListId
+        }
+        if (product.sbisWarehouseId) item.sbisWarehouseId = product.sbisWarehouseId
+        return item
+      })
+
+    let cmsResult
     try {
-      await writeFile(productsJsonPath, JSON.stringify(products, null, 2), 'utf-8')
+      cmsResult = await cmsSbisSyncProducts(syncItems)
     } catch (error) {
-      console.error('Ошибка сохранения товаров:', error)
+      console.error('Ошибка CMS SBIS sync:', error)
       return NextResponse.json(
-        { error: 'Не удалось сохранить обновленные товары' },
+        { error: 'Не удалось сохранить обновленные товары в CMS' },
         { status: 500 }
       )
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Цены и остатки успешно синхронизированы',
+      message: 'Цены и остатки успешно синхронизированы в CMS',
       stats: {
         total: products.length,
         withSBISId: products.filter(p => p.sbisId).length,
         pricesUpdated: updatedCount,
         stockUpdated: updatedStockCount,
         notFound: notFoundCount,
+        cmsUpdated: cmsResult.updated,
+        cmsUnchanged: cmsResult.unchanged,
+        cmsMissing: cmsResult.missing,
         priceListId: priceListId,
         warehouseId: warehouseId || null,
         warehouseName: warehouseInfo?.name || null,
@@ -581,8 +600,7 @@ export async function POST(request: NextRequest) {
  */
 export async function GET() {
   try {
-    const content = await readFile(productsJsonPath, 'utf-8')
-    const products: Product[] = JSON.parse(content)
+    const products: Product[] = await getProductsServer()
     
     const withPrices = products.filter(p => p.price !== undefined && p.price !== null)
     const withSBISId = products.filter(p => p.sbisId !== undefined)

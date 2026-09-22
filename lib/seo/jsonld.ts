@@ -1,4 +1,5 @@
-import { Product, categories } from '@/data/products'
+import { Product } from '@/data/products'
+import type { Category } from '@/lib/categories-types'
 import { absoluteUrl, COMPANY, SAME_AS_LINKS, SITE_NAME, SITE_URL } from '@/lib/site'
 import type { Article } from '@/lib/articles'
 
@@ -84,7 +85,10 @@ export function buildProductJsonLd(product: Product) {
   }
 }
 
-export function buildProductBreadcrumbJsonLd(product: Product) {
+export function buildProductBreadcrumbJsonLd(
+  product: Product,
+  categories: Array<Pick<Category, 'id' | 'name'>> = [],
+) {
   const category = categories.find((item) => item.id === product.category)
   const items = [
     { name: 'Главная', path: '/' },

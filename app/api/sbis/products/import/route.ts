@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { readFile, writeFile } from 'fs/promises'
-import { join } from 'path'
 import { Product } from '@/data/products'
 import { getSBISPrices, getSBISPricesV1 } from '@/lib/sbis-prices'
 import {
@@ -28,12 +26,16 @@ import {
   setImportJob,
   writeImportStatus,
 } from '@/lib/sbis-import-status'
+import { isAdminAuthenticated } from '@/lib/office-auth'
+import {
+  authorizeSiteSbisRequest,
+  cmsBulkUpsertProducts,
+} from '@/lib/cms-catalog-sync'
+import { getProductsServer } from '@/lib/products-server'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 export const maxDuration = 1800 // Увеличиваем таймаут до 30 минут (1800 секунд) для длительного импорта
-
-const productsJsonPath = join(process.cwd(), 'data', 'products.json')
 
 /**
  * API endpoint для загрузки товаров из СБИС (allowlist-группы).
@@ -53,6 +55,11 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const isAdmin = await isAdminAuthenticated()
+  if (!authorizeSiteSbisRequest(request.headers.get('authorization'), isAdmin)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
   const body = await request.json().catch(() => ({}))
   const current = await readImportStatus()
 
@@ -103,8 +110,6 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleImport(body: { priceListId?: number; warehouseName?: string; force?: boolean }) {
-  let backupPath: string | null = null // Для восстановления при ошибке
-
   const progress = async (percent: number, phase: string, message: string) => {
     await writeImportStatus({
       status: 'running',
@@ -579,26 +584,16 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     
     console.log(`[SBIS Import] Получено остатков (сумма по всем складам): ${stockMap.size}`)
     
-    // 5. Загружаем существующие товары и создаем бэкап
+    // 5. Загружаем существующие товары из публичного resolver (CMS или legacy)
     let existingProducts: Product[] = []
     try {
-      const content = await readFile(productsJsonPath, 'utf-8')
-      existingProducts = JSON.parse(content)
-      
-      // Создаем бэкап перед импортом
-      backupPath = productsJsonPath + '.backup.' + Date.now()
-      try {
-        await writeFile(backupPath, content, 'utf-8')
-        console.log(`[SBIS Import] Создан бэкап: ${backupPath}`)
-      } catch (backupError) {
-        console.warn(`[SBIS Import] Не удалось создать бэкап:`, backupError)
-        backupPath = null
-      }
+      existingProducts = await getProductsServer()
+      console.log(`[SBIS Import] Источник чтения: public catalog resolver (${existingProducts.length})`)
     } catch {
       existingProducts = []
-      console.log(`[SBIS Import] Файл products.json не найден, создаем новый`)
+      console.log(`[SBIS Import] Каталог недоступен, начинаем с пустого набора`)
     }
-    
+
     console.log(`[SBIS Import] Существующих товаров: ${existingProducts.length}`)
     
     // 6. Создаем/обновляем товары
@@ -766,22 +761,17 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       }
     }
     
-    // 7. Сохраняем товары
-    console.log(`[SBIS Import] Сохранение товаров в файл: ${productsJsonPath}`)
-    await progress(97, 'save', 'Сохранение каталога…')
-    console.log(`[SBIS Import] Всего товаров для сохранения: ${existingProducts.length}`)
+    // 7. Пишем ревизии в Sites CMS (без legacy products.json и без auto-publish)
+    console.log(`[SBIS Import] Отправка каталога в CMS bulk-upsert (${existingProducts.length} SKU)`)
+    await progress(97, 'save', 'Сохранение каталога в CMS…')
     console.log(`[SBIS Import] - Создано новых: ${createdProducts.length}`)
     console.log(`[SBIS Import] - Обновлено существующих: ${updatedProducts.length}`)
     console.log(`[SBIS Import] - Пропущено без цены: ${skippedNoPrice}`)
-    
-    try {
-      await writeFile(productsJsonPath, JSON.stringify(existingProducts, null, 2), 'utf-8')
-      console.log(`[SBIS Import] Файл успешно сохранен: ${productsJsonPath}`)
-      console.log(`[SBIS Import] Размер файла: ${JSON.stringify(existingProducts).length} байт`)
-    } catch (error) {
-      console.error(`[SBIS Import] ОШИБКА при сохранении файла:`, error)
-      throw error
-    }
+
+    const cmsResult = await cmsBulkUpsertProducts(existingProducts)
+    console.log(
+      `[SBIS Import] CMS upsert: created=${cmsResult.created} updated=${cmsResult.updated} unchanged=${cmsResult.unchanged}`,
+    )
     
     console.log(`[SBIS Import] Импорт завершен:`)
     console.log(`[SBIS Import] - Создано товаров: ${createdProducts.length}`)
@@ -824,25 +814,12 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     })
   } catch (error) {
     console.error('[SBIS Import] Ошибка импорта товаров:', error)
-    
-    // Пытаемся восстановить из бэкапа, если он был создан
-    if (backupPath) {
-      try {
-        const backupContent = await readFile(backupPath, 'utf-8')
-        await writeFile(productsJsonPath, backupContent, 'utf-8')
-        console.log(`[SBIS Import] Данные восстановлены из бэкапа: ${backupPath}`)
-      } catch (restoreError) {
-        console.error(`[SBIS Import] Не удалось восстановить из бэкапа:`, restoreError)
-      }
-    }
 
     await writeImportStatus({
       status: 'error',
       phase: 'error',
       percent: 100,
-      message: backupPath
-        ? 'Ошибка импорта. Данные восстановлены из бэкапа.'
-        : 'Ошибка импорта. Данные не были изменены.',
+      message: 'Ошибка импорта. CMS revisions не опубликованы автоматически.',
       finishedAt: new Date().toISOString(),
       error: error instanceof Error ? error.message : 'Неизвестная ошибка',
     })

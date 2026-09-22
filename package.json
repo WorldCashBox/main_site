@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:cms-release": "node --experimental-strip-types --test tests/cms-release-*.test.mjs tests/cms-public-*.test.mjs tests/cms-catalog-release-*.test.mjs",
+    "test:cms-release": "node --experimental-strip-types --test tests/cms-release-*.test.mjs tests/cms-public-*.test.mjs tests/cms-catalog-release-*.test.mjs tests/cms-catalog-public-*.test.mjs",
     "organize-images": "node scripts/organize-images.js",
     "organize-images-simple": "node scripts/organize-images-simple.js"
   },

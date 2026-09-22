@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
 import { Search } from 'lucide-react'
-import { categories, Product } from '@/data/products'
+import { Product } from '@/data/products'
+import type { Category } from '@/lib/categories-types'
 import ProductCard from './ProductCard'
 import RequestForm from './RequestForm'
 import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
@@ -14,19 +15,26 @@ import { isNewProduct, sortNewProductsFirst } from '@/lib/product-new'
 interface ProductsCatalogProps {
   showAll?: boolean
   initialProducts?: Product[]
+  categories?: Category[]
 }
 
 export default function ProductsCatalog({
   showAll = false,
   initialProducts,
+  categories: initialCategories,
 }: ProductsCatalogProps = {}) {
   const [products, setProducts] = useState<Product[]>(initialProducts ?? [])
+  const [categories, setCategories] = useState<Category[]>(initialCategories ?? [])
   const [loading, setLoading] = useState(initialProducts === undefined)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [onlyNew, setOnlyNew] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [showForm, setShowForm] = useState(false)
+
+  useEffect(() => {
+    if (initialCategories) setCategories(initialCategories)
+  }, [initialCategories])
 
   useEffect(() => {
     let cancelled = false
@@ -48,6 +56,27 @@ export default function ProductsCatalog({
       cancelled = true
     }
   }, [initialProducts])
+
+  useEffect(() => {
+    if (initialCategories !== undefined) return
+    let cancelled = false
+    const loadCategories = async () => {
+      try {
+        const response = await fetch('/api/categories', { cache: 'no-store' })
+        if (!response.ok) return
+        const data = await response.json()
+        if (!cancelled && Array.isArray(data.categories)) {
+          setCategories(data.categories)
+        }
+      } catch (error) {
+        console.error('Error loading categories:', error)
+      }
+    }
+    void loadCategories()
+    return () => {
+      cancelled = true
+    }
+  }, [initialCategories])
 
   const filteredProducts = products.filter((product) => {
     const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory
