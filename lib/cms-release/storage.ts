@@ -5,6 +5,14 @@ import { randomUUID } from 'node:crypto'
 import { ReleaseConfigError, ReleaseRejected } from './errors.ts'
 import { validateReleaseEnvelope, type ReleaseEnvelope } from './validate.ts'
 
+export type EnvelopeLike = {
+  release_id: string
+  release_number: number
+  manifest_checksum: string
+}
+
+export type EnvelopeValidator<T extends EnvelopeLike = ReleaseEnvelope> = (value: unknown) => T
+
 const PRODUCTION_CHECKOUT = '/var/www/worldcashbox'
 const LOCK_FILE = '.activation.lock'
 const DEFAULT_LOCK_TIMEOUT_MS = 5_000
@@ -284,7 +292,11 @@ export async function readActivePointer(root: string): Promise<ActivePointer | n
   }
 }
 
-export async function readStoredRelease(root: string, releaseId: string): Promise<ReleaseEnvelope> {
+export async function readStoredRelease<T extends EnvelopeLike = ReleaseEnvelope>(
+  root: string,
+  releaseId: string,
+  validate: EnvelopeValidator<T> = validateReleaseEnvelope as unknown as EnvelopeValidator<T>,
+): Promise<T> {
   const path = await assertUnderRoot(root, releasePath(root, releaseId))
   try {
     const raw = await readFile(path)
@@ -294,7 +306,7 @@ export async function readStoredRelease(root: string, releaseId: string): Promis
     } catch {
       throw new ReleaseRejected(503, 'deployment_corrupt')
     }
-    const envelope = validateReleaseEnvelope(parsed)
+    const envelope = validate(parsed)
     if (envelope.release_id !== releaseId) {
       throw new ReleaseRejected(503, 'deployment_corrupt')
     }
@@ -372,12 +384,13 @@ async function publishExactSnapshot(
   }
 }
 
-async function loadValidatedActive(
+async function loadValidatedActive<T extends EnvelopeLike>(
   root: string,
-): Promise<{ pointer: ActivePointer; envelope: ReleaseEnvelope } | null> {
+  validate: EnvelopeValidator<T>,
+): Promise<{ pointer: ActivePointer; envelope: T } | null> {
   const pointer = await readActivePointer(root)
   if (pointer === null) return null
-  const envelope = await readStoredRelease(root, pointer.release_id)
+  const envelope = await readStoredRelease(root, pointer.release_id, validate)
   if (
     envelope.release_id !== pointer.release_id ||
     envelope.manifest_checksum !== pointer.manifest_checksum
@@ -394,15 +407,16 @@ export type StoreResult = {
   replay: boolean
 }
 
-export async function storeReleaseSnapshot(
+export async function storeReleaseSnapshot<T extends EnvelopeLike>(
   root: string,
-  envelope: ReleaseEnvelope,
+  envelope: T,
   body: Buffer,
   nowIso: string,
   options: StoreOptions = {},
+  validate: EnvelopeValidator<T> = validateReleaseEnvelope as unknown as EnvelopeValidator<T>,
 ): Promise<StoreResult> {
   return withActivationLock(root, options, async () => {
-    const active = await loadValidatedActive(root)
+    const active = await loadValidatedActive(root, validate)
 
     if (active) {
       const sameRelease = envelope.release_id === active.envelope.release_id
