@@ -10,10 +10,21 @@ import {
   remapProductSubcategory,
   saveCategoriesServer,
 } from '@/lib/categories-server'
+import { isCmsCatalogWriteRetired } from '@/lib/cms-catalog-public'
 
 async function checkAuth() {
   return await isAdminAuthenticated()
 }
+
+const retiredResponse = () =>
+  NextResponse.json(
+    {
+      error: 'legacy_catalog_read_only',
+      message:
+        'Public catalog is served from Sites CMS. Edit catalog data in Sites, then pin the new catalog release.',
+    },
+    { status: 409 },
+  )
 
 export async function PUT(
   request: NextRequest,
@@ -21,6 +32,9 @@ export async function PUT(
 ) {
   if (!(await checkAuth())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (isCmsCatalogWriteRetired()) {
+    return retiredResponse()
   }
 
   try {
@@ -77,6 +91,9 @@ export async function DELETE(
 ) {
   if (!(await checkAuth())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (isCmsCatalogWriteRetired()) {
+    return retiredResponse()
   }
 
   try {

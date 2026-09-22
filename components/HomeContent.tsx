@@ -13,13 +13,15 @@ import PageSeoExtras from '@/components/seo/PageSeoExtras'
 import { HOME_FAQ } from '@/lib/seo/pages'
 import type { HeroCopy } from '@/lib/cms-hero'
 import type { PublicHeroModel } from '@/lib/cms-public'
+import type { Category } from '@/lib/categories-types'
 
 type Props = {
   products: Awaited<ReturnType<typeof import('@/lib/products-server').getProductsServer>>
+  categories?: Category[]
   heroCopy?: HeroCopy | PublicHeroModel
 }
 
-export default function HomeContent({ products, heroCopy }: Props) {
+export default function HomeContent({ products, categories, heroCopy }: Props) {
   return (
     <>
       <PageSeoExtras faq={HOME_FAQ} />
@@ -28,7 +30,9 @@ export default function HomeContent({ products, heroCopy }: Props) {
         <div className="order-1 md:order-1"><Hero copy={heroCopy} /></div>
         <div className="order-3 md:order-2"><HeroGallery /></div>
         <div className="order-4 md:order-3"><Advantages /></div>
-        <div className="order-2 md:order-4"><ProductsCatalog initialProducts={products} /></div>
+        <div className="order-2 md:order-4">
+          <ProductsCatalog initialProducts={products} categories={categories} />
+        </div>
         <div className="order-5 md:order-5"><BusinessTypes /></div>
         <div className="order-6 md:order-6"><Services /></div>
         <div className="order-7 md:order-7"><TsPiotSection /></div>

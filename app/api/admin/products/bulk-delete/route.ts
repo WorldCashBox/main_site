@@ -4,10 +4,21 @@ import { join } from 'path'
 import { cookies } from 'next/headers'
 import { isAdminAuthenticated } from '@/lib/office-auth'
 import { Product } from '@/data/products'
+import { isCmsCatalogWriteRetired } from '@/lib/cms-catalog-public'
 
 async function checkAuth() {
   return await isAdminAuthenticated()
 }
+
+const retiredResponse = () =>
+  NextResponse.json(
+    {
+      error: 'legacy_catalog_read_only',
+      message:
+        'Public catalog is served from Sites CMS. Edit catalog data in Sites, then pin the new catalog release.',
+    },
+    { status: 409 },
+  )
 
 const productsJsonPath = join(process.cwd(), 'data', 'products.json')
 
@@ -15,6 +26,9 @@ const productsJsonPath = join(process.cwd(), 'data', 'products.json')
 export async function POST(request: NextRequest) {
   if (!(await checkAuth())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (isCmsCatalogWriteRetired()) {
+    return retiredResponse()
   }
 
   try {

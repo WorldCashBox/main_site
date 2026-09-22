@@ -8,11 +8,23 @@ import {
   clearOtherVariantDefaults,
   pickVariantFields,
 } from '@/lib/product-variants'
+import { isCmsCatalogWriteRetired } from '@/lib/cms-catalog-public'
+import { getProductsServer } from '@/lib/products-server'
 
 // Проверка аутентификации
 async function checkAuth() {
   return await isAdminAuthenticated()
 }
+
+const retiredResponse = () =>
+  NextResponse.json(
+    {
+      error: 'legacy_catalog_read_only',
+      message:
+        'Public catalog is served from Sites CMS. Edit catalog data in Sites, then pin the new catalog release.',
+    },
+    { status: 409 },
+  )
 
 const productsJsonPath = join(process.cwd(), 'data', 'products.json')
 
@@ -23,23 +35,7 @@ export async function GET() {
   }
 
   try {
-    // Сначала пробуем прочитать из JSON файла
-    let products: Product[] = []
-    try {
-      const content = await readFile(productsJsonPath, 'utf-8')
-      products = JSON.parse(content)
-    } catch {
-      // Если JSON файла нет, импортируем из TypeScript и сохраняем в JSON
-      try {
-        const productsModule = await import('@/data/products')
-        products = productsModule.products
-        await writeFile(productsJsonPath, JSON.stringify(products, null, 2), 'utf-8')
-      } catch {
-        products = []
-        await writeFile(productsJsonPath, JSON.stringify(products, null, 2), 'utf-8')
-      }
-    }
-    
+    const products = await getProductsServer()
     return NextResponse.json({ products })
   } catch (error) {
     console.error('Error reading products:', error)
@@ -51,6 +47,9 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!(await checkAuth())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (isCmsCatalogWriteRetired()) {
+    return retiredResponse()
   }
 
   try {
@@ -195,6 +194,9 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   if (!(await checkAuth())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (isCmsCatalogWriteRetired()) {
+    return retiredResponse()
   }
 
   try {

@@ -7,11 +7,13 @@ import {
   sortCategories,
 } from '@/lib/categories-types'
 import { Product } from '@/data/products'
+import { resolveCatalogPublicRenderSource } from '@/lib/cms-catalog-public'
+import { getProductsServer } from '@/lib/products-server'
 
 const categoriesJsonPath = join(process.cwd(), 'data', 'categories.json')
 const productsJsonPath = join(process.cwd(), 'data', 'products.json')
 
-export async function getCategoriesServer(): Promise<Category[]> {
+async function readLegacyCategories(): Promise<Category[]> {
   try {
     const content = await readFile(categoriesJsonPath, 'utf-8')
     const categories = JSON.parse(content)
@@ -20,6 +22,14 @@ export async function getCategoriesServer(): Promise<Category[]> {
   } catch {
     return []
   }
+}
+
+export async function getCategoriesServer(): Promise<Category[]> {
+  const source = await resolveCatalogPublicRenderSource()
+  if (source.kind === 'cms') {
+    return source.model.categories
+  }
+  return readLegacyCategories()
 }
 
 export async function saveCategoriesServer(categories: Category[]): Promise<void> {
@@ -45,7 +55,7 @@ async function saveProductsRaw(products: Product[]): Promise<void> {
 }
 
 export async function countProductsByCategory(categoryId: string): Promise<number> {
-  const products = await getProductsRaw()
+  const products = await getProductsServer()
   return products.filter((p) => p.category === categoryId).length
 }
 
@@ -53,7 +63,7 @@ export async function countProductsBySubcategory(
   categoryId: string,
   subcategoryId: string
 ): Promise<number> {
-  const products = await getProductsRaw()
+  const products = await getProductsServer()
   return products.filter(
     (p) => p.category === categoryId && p.subcategory === subcategoryId
   ).length

@@ -4,28 +4,34 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Search } from 'lucide-react'
 import { Product } from '@/data/products'
+import type { Category } from '@/lib/categories-types'
 import ProductCard from '@/components/ProductCard'
 import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { collapseProductsForCatalog } from '@/lib/product-variants'
 import { sortNewProductsFirst } from '@/lib/product-new'
 
-const categories = [
-  { id: 'all', name: 'Все категории' },
-  { id: 'equipment', name: 'Оборудование' },
-  { id: 'consumables', name: 'Расходные материалы' },
-  { id: 'video', name: 'Видеонаблюдение' },
-  { id: 'software', name: 'Программное обеспечение' },
-]
-
 type EquipmentCatalogClientProps = {
   initialProducts: Product[]
+  categories?: Category[]
 }
 
-export default function EquipmentCatalogClient({ initialProducts }: EquipmentCatalogClientProps) {
+export default function EquipmentCatalogClient({
+  initialProducts,
+  categories = [],
+}: EquipmentCatalogClientProps) {
   const [selectedCategory, setSelectedCategory] = useState('equipment')
   const [searchQuery, setSearchQuery] = useState('')
   const { openAssistant } = useAssistant()
+
+  const categoryChips = [
+    { id: 'all', name: 'Все категории', icon: '' },
+    ...categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      icon: category.icon,
+    })),
+  ]
 
   const filteredProducts = initialProducts.filter((product) => {
     const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory
@@ -94,7 +100,7 @@ export default function EquipmentCatalogClient({ initialProducts }: EquipmentCat
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {categories.map((category) => (
+            {categoryChips.map((category) => (
               <motion.button
                 key={category.id}
                 whileHover={{ scale: 1.05 }}

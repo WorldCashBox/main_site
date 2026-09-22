@@ -2,11 +2,11 @@ import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { unstable_noStore as noStore } from 'next/cache'
 import { Product } from '@/data/products'
+import { resolveCatalogPublicRenderSource } from '@/lib/cms-catalog-public'
 
 const productsJsonPath = join(process.cwd(), 'data', 'products.json')
 
-export async function getProductsServer(): Promise<Product[]> {
-  noStore()
+async function readLegacyProducts(): Promise<Product[]> {
   try {
     const content = await readFile(productsJsonPath, 'utf-8')
     const products = JSON.parse(content)
@@ -14,6 +14,15 @@ export async function getProductsServer(): Promise<Product[]> {
   } catch {
     return []
   }
+}
+
+export async function getProductsServer(): Promise<Product[]> {
+  noStore()
+  const source = await resolveCatalogPublicRenderSource()
+  if (source.kind === 'cms') {
+    return source.model.products
+  }
+  return readLegacyProducts()
 }
 
 export async function getProductByIdServer(id: string): Promise<Product | null> {
