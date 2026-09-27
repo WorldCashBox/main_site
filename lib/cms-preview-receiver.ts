@@ -1,11 +1,17 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { link, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
+import { ReleaseRejected } from './cms-release/errors.ts'
+import {
+  type BlogArticlePayload,
+  validateArticlePayload,
+} from './cms-blog-release/validate.ts'
 
-const MAX_BYTES = 16_384
+const MAX_BYTES = 256 * 1024
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const HEX_RE = /^[0-9a-f]{64}$/i
 const BUILD_RE = /^[0-9a-f]{40}$/i
+const BLOG_ROUTE_RE = /^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)$/
 const BENEFIT_KEYS = ['equipment_selection', 'one_stop_solution', 'turnkey_integration']
 const HERO_TEXT_FIELDS = [
   'eyebrow', 'title_line_1', 'title_line_2', 'lead', 'supporting_line',
@@ -14,21 +20,32 @@ const HERO_TEXT_FIELDS = [
 
 export type PreviewHeroMedia = { src: string; alt: string }
 
-export type PreviewSnapshot = {
+type PreviewSnapshotBase = {
   preview_id: string
   org_id: 'wcb'
   site_key: 'worldcashbox'
   environment: 'preview'
-  renderer_contract: 'worldcashbox@1' | 'worldcashbox@2'
-  route: '/'
   revision_id: string
   baseline: { renderer_build: string; non_editorial_slots: 'site-local-live' }
   baseline_checksum: string
-  payload: { hero: Record<string, unknown> }
   payload_checksum: string
   snapshot_checksum: string
   expires_at: string
 }
+
+export type HomePreviewSnapshot = PreviewSnapshotBase & {
+  renderer_contract: 'worldcashbox@1' | 'worldcashbox@2'
+  route: '/'
+  payload: { hero: Record<string, unknown> }
+}
+
+export type BlogPreviewSnapshot = PreviewSnapshotBase & {
+  renderer_contract: 'worldcashbox-blog@1'
+  route: `/blog/${string}`
+  payload: { article: BlogArticlePayload }
+}
+
+export type PreviewSnapshot = HomePreviewSnapshot | BlogPreviewSnapshot
 
 export class PreviewRejected extends Error {
   status: number
@@ -98,6 +115,41 @@ function validateHeroMedia(media: unknown): void {
   }
 }
 
+function validateHomePayload(
+  contract: 'worldcashbox@1' | 'worldcashbox@2',
+  payload: unknown,
+): asserts payload is HomePreviewSnapshot['payload'] {
+  if (!exactKeys(payload, ['hero'])) throw new PreviewRejected(422, 'invalid_payload')
+  const hero = payload.hero
+  if (contract === 'worldcashbox@1') {
+    if (!exactKeys(hero, [...HERO_TEXT_FIELDS])) throw new PreviewRejected(422, 'invalid_payload')
+    validateHeroText(hero)
+    return
+  }
+  if (!exactKeys(hero, [...HERO_TEXT_FIELDS, 'media'])) {
+    throw new PreviewRejected(422, 'invalid_payload')
+  }
+  validateHeroText(hero)
+  validateHeroMedia(hero.media)
+}
+
+function validateBlogPayload(
+  route: string,
+  payload: unknown,
+): asserts payload is BlogPreviewSnapshot['payload'] {
+  const match = BLOG_ROUTE_RE.exec(route)
+  if (!match) throw new PreviewRejected(422, 'wrong_audience_or_contract')
+  if (!exactKeys(payload, ['article'])) throw new PreviewRejected(422, 'invalid_payload')
+  try {
+    validateArticlePayload(payload.article, match[1])
+  } catch (error) {
+    if (error instanceof ReleaseRejected) {
+      throw new PreviewRejected(422, 'invalid_payload')
+    }
+    throw error
+  }
+}
+
 export function validateSnapshot(
   value: unknown, rendererBuild: string, now = Date.now(),
 ): PreviewSnapshot {
@@ -108,9 +160,9 @@ export function validateSnapshot(
   const contract = value.renderer_contract
   if (!ID_RE.test(String(value.preview_id)) || !ID_RE.test(String(value.revision_id)) ||
       value.org_id !== 'wcb' || value.site_key !== 'worldcashbox' ||
-      value.environment !== 'preview' ||
-      (contract !== 'worldcashbox@1' && contract !== 'worldcashbox@2') ||
-      value.route !== '/') throw new PreviewRejected(422, 'wrong_audience_or_contract')
+      value.environment !== 'preview') {
+    throw new PreviewRejected(422, 'wrong_audience_or_contract')
+  }
   if (!BUILD_RE.test(rendererBuild) ||
       !exactKeys(value.baseline, ['renderer_build', 'non_editorial_slots']) ||
       value.baseline.renderer_build !== rendererBuild ||
@@ -123,24 +175,25 @@ export function validateSnapshot(
   if (!Number.isFinite(expires) || expires <= now || expires > now + 10 * 60_000 + 5_000) {
     throw new PreviewRejected(422, 'invalid_expiry')
   }
-  const payload = value.payload
-  if (!exactKeys(payload, ['hero'])) throw new PreviewRejected(422, 'invalid_payload')
-  const hero = payload.hero
-  if (contract === 'worldcashbox@1') {
-    if (!exactKeys(hero, [...HERO_TEXT_FIELDS])) throw new PreviewRejected(422, 'invalid_payload')
-    validateHeroText(hero)
-  } else {
-    if (!exactKeys(hero, [...HERO_TEXT_FIELDS, 'media'])) {
-      throw new PreviewRejected(422, 'invalid_payload')
+
+  if (contract === 'worldcashbox@1' || contract === 'worldcashbox@2') {
+    if (value.route !== '/') throw new PreviewRejected(422, 'wrong_audience_or_contract')
+    validateHomePayload(contract, value.payload)
+  } else if (contract === 'worldcashbox-blog@1') {
+    if (typeof value.route !== 'string' || !BLOG_ROUTE_RE.test(value.route)) {
+      throw new PreviewRejected(422, 'wrong_audience_or_contract')
     }
-    validateHeroText(hero)
-    validateHeroMedia(hero.media)
+    validateBlogPayload(value.route, value.payload)
+  } else {
+    throw new PreviewRejected(422, 'wrong_audience_or_contract')
   }
 
   if (typeof value.payload_checksum !== 'string' ||
       !value.payload_checksum.startsWith('sha256:') ||
       !HEX_RE.test(value.payload_checksum.slice(7)) ||
-      checksum(payload) !== value.payload_checksum) throw new PreviewRejected(422, 'checksum_mismatch')
+      checksum(value.payload) !== value.payload_checksum) {
+    throw new PreviewRejected(422, 'checksum_mismatch')
+  }
   const { snapshot_checksum: _snapshotChecksum, ...unsigned } = value
   if (value.snapshot_checksum !== checksum(unsigned)) {
     throw new PreviewRejected(422, 'checksum_mismatch')

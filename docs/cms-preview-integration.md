@@ -35,15 +35,21 @@ reset. The checked-in deploy script refuses to reset non-data tracked changes,
 but the currently deployed script lacks that guard, so a push to `main` is not
 a safe rollout mechanism until the server side is prepared and verified.
 
-Current contract accepts `renderer_contract=worldcashbox@2` with hero text plus
-resolved `hero.media.left/right.{src,alt}` absolute URLs. Legacy
-`worldcashbox@1` text-only snapshots remain valid until expiry. The receiver
-enforces HMAC, 16-KiB limit, fixed audience/schema/route,
+Current contracts:
+
+- `worldcashbox@2` + `route=/` — hero text plus resolved
+  `hero.media.left/right.{src,alt}` absolute URLs (legacy `@1` text-only OK);
+- `worldcashbox-blog@1` + `route=/blog/{slug}` — `payload.article` as
+  `article@1` (cover/section image URLs `https://` or `/…`). Mapped to the
+  public article layout on `/cms-preview/{id}` without reading the blog pin.
+
+The receiver enforces HMAC, **256-KiB** limit, fixed audience/schema/route,
 checksums, build and expiry. Files are created atomically and same-ID replay
 cannot replace a different snapshot. The signed token is never sent in a URL
 query; the browser exchanges its fragment for an HttpOnly cookie. The preview
 route has a visible banner and noindex/private/no-store headers; analytics are
-not initialized there.
+not initialized there. Preview never writes `data/articles/` or moves
+`CMS_BLOG_PUBLIC_RELEASE_ID`.
 
 Local checks: `node --test tests/cms-preview-*.test.mjs`,
 `node node_modules/typescript/bin/tsc --noEmit`, `npm run build`. For a

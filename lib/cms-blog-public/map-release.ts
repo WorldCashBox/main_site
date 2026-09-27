@@ -27,7 +27,7 @@ function mapSection(section: Record<string, unknown>): ArticleSection {
   }
 }
 
-function mapArticle(payload: BlogArticlePayload): Article {
+export function mapArticle(payload: BlogArticlePayload): Article {
   const article: Article = {
     slug: payload.slug,
     title: payload.title,

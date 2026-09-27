@@ -155,7 +155,7 @@ function validateSection(value: unknown): void {
   }
 }
 
-function validateArticlePayload(payload: unknown, expectedSlug: string): void {
+export function validateArticlePayload(payload: unknown, expectedSlug: string): void {
   if (
     payload === null ||
     typeof payload !== 'object' ||

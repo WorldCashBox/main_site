@@ -85,7 +85,7 @@ test('receiver fails closed on tampering, audience, schema, expiry and size', as
     }
     assert.throws(() => validateSnapshot(snapshot, 'b'.repeat(40)),
       { code: 'baseline_mismatch' })
-    const oversized = Buffer.alloc(16_385)
+    const oversized = Buffer.alloc(256 * 1024 + 1)
     await assert.rejects(receivePreview(oversized, signature, secret, dir, rendererBuild),
       { code: 'snapshot_too_large' })
   } finally { await rm(dir, { recursive: true, force: true }) }
@@ -129,5 +129,55 @@ test('receiver accepts worldcashbox@2 hero with resolved media urls', async () =
     const { snapshot_checksum: _old, ...unsigned } = invalidMedia
     invalidMedia.snapshot_checksum = checksum(unsigned)
     assert.throws(() => validateSnapshot(invalidMedia, rendererBuild), { code: 'invalid_payload' })
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+function sampleBlog(now = Date.now()) {
+  const slug = 'kak-podklyuchit-ofd'
+  const payload = {
+    article: {
+      slug,
+      title: 'Как подключить ОФД',
+      description: 'Пошаговая инструкция по подключению ОФД к онлайн-кассе.',
+      publishedAt: '2026-06-10',
+      updatedAt: '2026-09-22',
+      keywords: ['офд', 'онлайн-касса'],
+      sections: [
+        { type: 'p', content: 'Первый абзац статьи.' },
+        { type: 'h2', content: 'Шаг 1' },
+        { type: 'ul', content: ['Выберите оператора', 'Заключите договор'] },
+      ],
+      faq: [
+        {
+          question: 'Можно ли без договора?',
+          answer: 'Нет. Договор с ОФД обязателен.',
+        },
+      ],
+    },
+  }
+  const baseline = { renderer_build: rendererBuild, non_editorial_slots: 'site-local-live' }
+  const snapshot = {
+    preview_id: randomUUID(), org_id: 'wcb', site_key: 'worldcashbox',
+    environment: 'preview', renderer_contract: 'worldcashbox-blog@1',
+    route: `/blog/${slug}`,
+    revision_id: randomUUID(), baseline, baseline_checksum: checksum(baseline),
+    payload, payload_checksum: checksum(payload),
+    expires_at: new Date(now + 600_000).toISOString(),
+  }
+  return { ...snapshot, snapshot_checksum: checksum(snapshot) }
+}
+
+test('receiver accepts worldcashbox-blog@1 article preview', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wcb-preview-test-'))
+  try {
+    const [body, signature] = signed(sampleBlog())
+    const first = await receivePreview(body, signature, secret, dir, rendererBuild)
+    assert.equal(first.replay, false)
+    const invalid = sampleBlog()
+    invalid.route = '/blog/other-slug'
+    invalid.payload_checksum = checksum(invalid.payload)
+    const { snapshot_checksum: _old, ...unsigned } = invalid
+    invalid.snapshot_checksum = checksum(unsigned)
+    assert.throws(() => validateSnapshot(invalid, rendererBuild), { code: 'invalid_payload' })
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
