@@ -10,11 +10,20 @@ const secret = process.env.CMS_PREVIEW_DELIVERY_SECRET || 'local-preview-test-se
 const build = process.env.CMS_PREVIEW_RENDERER_BUILD || 'a'.repeat(40)
 const previewId = randomUUID()
 const expires = new Date(Date.now() + 9 * 60_000)
-const payload = { hero: { ...DEFAULT_HERO_COPY, title_line_1: 'ТЕСТ ПРЕДПРОСМОТРА' } }
+const payload = {
+  hero: {
+    ...DEFAULT_HERO_COPY,
+    title_line_1: 'ТЕСТ ПРЕДПРОСМОТРА',
+    media: {
+      left: { src: 'https://media.test/left.webp', alt: 'Кассовое оборудование' },
+      right: { src: 'https://media.test/right.webp', alt: 'POS-система' },
+    },
+  },
+}
 const baseline = { renderer_build: build, non_editorial_slots: 'site-local-live' }
 const unsigned = {
   preview_id: previewId, org_id: 'wcb', site_key: 'worldcashbox',
-  environment: 'preview', renderer_contract: 'worldcashbox@1', route: '/',
+  environment: 'preview', renderer_contract: 'worldcashbox@2', route: '/',
   revision_id: randomUUID(), baseline, baseline_checksum: checksum(baseline),
   payload, payload_checksum: checksum(payload), expires_at: expires.toISOString(),
 }

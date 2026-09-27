@@ -90,3 +90,44 @@ test('receiver fails closed on tampering, audience, schema, expiry and size', as
       { code: 'snapshot_too_large' })
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+function sampleV2(now = Date.now()) {
+  const payload = { hero: {
+    eyebrow: 'Тест', title_line_1: 'Кассовое оборудование', title_line_2: 'и POS-системы',
+    lead: 'Продажа и настройка', supporting_line: 'Полная интеграция',
+    primary_cta_label: 'Получить консультацию', secondary_cta_label: 'Смотреть каталог',
+    benefits: [
+      { key: 'equipment_selection', text: 'Подбор' },
+      { key: 'one_stop_solution', text: 'Одно окно' },
+      { key: 'turnkey_integration', text: 'Под ключ' },
+    ],
+    media: {
+      left: { src: 'https://media.test/left.webp', alt: 'Кассовое оборудование' },
+      right: { src: 'https://media.test/right.webp', alt: 'POS-система' },
+    },
+  } }
+  const baseline = { renderer_build: rendererBuild, non_editorial_slots: 'site-local-live' }
+  const snapshot = {
+    preview_id: randomUUID(), org_id: 'wcb', site_key: 'worldcashbox',
+    environment: 'preview', renderer_contract: 'worldcashbox@2', route: '/',
+    revision_id: randomUUID(), baseline, baseline_checksum: checksum(baseline),
+    payload, payload_checksum: checksum(payload),
+    expires_at: new Date(now + 600_000).toISOString(),
+  }
+  return { ...snapshot, snapshot_checksum: checksum(snapshot) }
+}
+
+test('receiver accepts worldcashbox@2 hero with resolved media urls', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wcb-preview-test-'))
+  try {
+    const [body, signature] = signed(sampleV2())
+    const first = await receivePreview(body, signature, secret, dir, rendererBuild)
+    assert.equal(first.replay, false)
+    const invalidMedia = sampleV2()
+    invalidMedia.payload.hero.media.left.src = '/relative.webp'
+    invalidMedia.payload_checksum = checksum(invalidMedia.payload)
+    const { snapshot_checksum: _old, ...unsigned } = invalidMedia
+    invalidMedia.snapshot_checksum = checksum(unsigned)
+    assert.throws(() => validateSnapshot(invalidMedia, rendererBuild), { code: 'invalid_payload' })
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})

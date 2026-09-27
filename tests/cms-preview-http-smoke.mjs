@@ -32,12 +32,16 @@ const payload = {
       { key: 'one_stop_solution', text: 'Решение' },
       { key: 'turnkey_integration', text: 'Интеграция' },
     ],
+    media: {
+      left: { src: 'https://media.test/left.webp', alt: 'Кассовое оборудование' },
+      right: { src: 'https://media.test/right.webp', alt: 'POS-система' },
+    },
   },
 }
 const baseline = { renderer_build: build, non_editorial_slots: 'site-local-live' }
 const unsigned = {
   preview_id: previewId, org_id: 'wcb', site_key: 'worldcashbox', environment: 'preview',
-  renderer_contract: 'worldcashbox@1', route: '/', revision_id: randomUUID(), baseline,
+  renderer_contract: 'worldcashbox@2', route: '/', revision_id: randomUUID(), baseline,
   baseline_checksum: checksum(baseline), payload, payload_checksum: checksum(payload),
   expires_at: expires.toISOString(),
 }

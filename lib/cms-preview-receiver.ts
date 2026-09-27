@@ -7,13 +7,19 @@ const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const HEX_RE = /^[0-9a-f]{64}$/i
 const BUILD_RE = /^[0-9a-f]{40}$/i
 const BENEFIT_KEYS = ['equipment_selection', 'one_stop_solution', 'turnkey_integration']
+const HERO_TEXT_FIELDS = [
+  'eyebrow', 'title_line_1', 'title_line_2', 'lead', 'supporting_line',
+  'primary_cta_label', 'secondary_cta_label', 'benefits',
+] as const
+
+export type PreviewHeroMedia = { src: string; alt: string }
 
 export type PreviewSnapshot = {
   preview_id: string
   org_id: 'wcb'
   site_key: 'worldcashbox'
   environment: 'preview'
-  renderer_contract: 'worldcashbox@1'
+  renderer_contract: 'worldcashbox@1' | 'worldcashbox@2'
   route: '/'
   revision_id: string
   baseline: { renderer_build: string; non_editorial_slots: 'site-local-live' }
@@ -56,6 +62,42 @@ function boundedText(value: unknown, max: number): boolean {
   return typeof value === 'string' && value.length > 0 && value.length <= max
 }
 
+function absoluteHttpUrl(value: unknown): boolean {
+  if (typeof value !== 'string' || value.length > 2048) return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+function validateHeroText(hero: Record<string, unknown>): void {
+  const limits: Record<string, number> = {
+    eyebrow: 120, title_line_1: 120, title_line_2: 120, lead: 280,
+    supporting_line: 280, primary_cta_label: 80, secondary_cta_label: 80,
+  }
+  if (Object.entries(limits).some(([key, max]) => !boundedText(hero[key], max)) ||
+      !Array.isArray(hero.benefits) || hero.benefits.length !== 3 ||
+      hero.benefits.some((benefit: unknown, index: number) =>
+        !exactKeys(benefit, ['key', 'text']) || benefit.key !== BENEFIT_KEYS[index] ||
+        !boundedText(benefit.text, 160))) {
+    throw new PreviewRejected(422, 'invalid_payload')
+  }
+}
+
+function validateHeroMedia(media: unknown): void {
+  if (!exactKeys(media, ['left', 'right'])) throw new PreviewRejected(422, 'invalid_payload')
+  for (const side of ['left', 'right'] as const) {
+    const item = media[side]
+    if (!exactKeys(item, ['src', 'alt']) ||
+        !absoluteHttpUrl(item.src) ||
+        !boundedText(item.alt, 240)) {
+      throw new PreviewRejected(422, 'invalid_payload')
+    }
+  }
+}
+
 export function validateSnapshot(
   value: unknown, rendererBuild: string, now = Date.now(),
 ): PreviewSnapshot {
@@ -63,9 +105,11 @@ export function validateSnapshot(
     'route', 'revision_id', 'baseline', 'baseline_checksum', 'payload',
     'payload_checksum', 'snapshot_checksum', 'expires_at']
   if (!exactKeys(value, fields)) throw new PreviewRejected(422, 'invalid_snapshot')
+  const contract = value.renderer_contract
   if (!ID_RE.test(String(value.preview_id)) || !ID_RE.test(String(value.revision_id)) ||
       value.org_id !== 'wcb' || value.site_key !== 'worldcashbox' ||
-      value.environment !== 'preview' || value.renderer_contract !== 'worldcashbox@1' ||
+      value.environment !== 'preview' ||
+      (contract !== 'worldcashbox@1' && contract !== 'worldcashbox@2') ||
       value.route !== '/') throw new PreviewRejected(422, 'wrong_audience_or_contract')
   if (!BUILD_RE.test(rendererBuild) ||
       !exactKeys(value.baseline, ['renderer_build', 'non_editorial_slots']) ||
@@ -81,19 +125,17 @@ export function validateSnapshot(
   }
   const payload = value.payload
   if (!exactKeys(payload, ['hero'])) throw new PreviewRejected(422, 'invalid_payload')
-  const heroFields = ['eyebrow', 'title_line_1', 'title_line_2', 'lead', 'supporting_line',
-    'primary_cta_label', 'secondary_cta_label', 'benefits']
-  if (!exactKeys(payload.hero, heroFields)) throw new PreviewRejected(422, 'invalid_payload')
   const hero = payload.hero
-  const limits: Record<string, number> = {
-    eyebrow: 120, title_line_1: 120, title_line_2: 120, lead: 280,
-    supporting_line: 280, primary_cta_label: 80, secondary_cta_label: 80,
+  if (contract === 'worldcashbox@1') {
+    if (!exactKeys(hero, [...HERO_TEXT_FIELDS])) throw new PreviewRejected(422, 'invalid_payload')
+    validateHeroText(hero)
+  } else {
+    if (!exactKeys(hero, [...HERO_TEXT_FIELDS, 'media'])) {
+      throw new PreviewRejected(422, 'invalid_payload')
+    }
+    validateHeroText(hero)
+    validateHeroMedia(hero.media)
   }
-  if (Object.entries(limits).some(([key, max]) => !boundedText(hero[key], max)) ||
-      !Array.isArray(hero.benefits) || hero.benefits.length !== 3 ||
-      hero.benefits.some((benefit: unknown, index: number) =>
-        !exactKeys(benefit, ['key', 'text']) || benefit.key !== BENEFIT_KEYS[index] ||
-        !boundedText(benefit.text, 160))) throw new PreviewRejected(422, 'invalid_payload')
 
   if (typeof value.payload_checksum !== 'string' ||
       !value.payload_checksum.startsWith('sha256:') ||

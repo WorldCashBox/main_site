@@ -35,7 +35,10 @@ reset. The checked-in deploy script refuses to reset non-data tracked changes,
 but the currently deployed script lacks that guard, so a push to `main` is not
 a safe rollout mechanism until the server side is prepared and verified.
 
-The receiver enforces HMAC, 16-KiB limit, fixed audience/schema/route,
+Current contract accepts `renderer_contract=worldcashbox@2` with hero text plus
+resolved `hero.media.left/right.{src,alt}` absolute URLs. Legacy
+`worldcashbox@1` text-only snapshots remain valid until expiry. The receiver
+enforces HMAC, 16-KiB limit, fixed audience/schema/route,
 checksums, build and expiry. Files are created atomically and same-ID replay
 cannot replace a different snapshot. The signed token is never sent in a URL
 query; the browser exchanges its fragment for an HttpOnly cookie. The preview

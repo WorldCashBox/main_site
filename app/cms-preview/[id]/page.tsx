@@ -6,6 +6,7 @@ import PreviewGate from '@/components/PreviewGate'
 import { readPreview } from '@/lib/cms-preview-receiver'
 import { verifyPreviewToken } from '@/lib/cms-preview-token'
 import type { HeroCopy } from '@/lib/cms-hero'
+import type { PublicHeroModel } from '@/lib/cms-public'
 import { getProductsServer } from '@/lib/products-server'
 
 export const dynamic = 'force-dynamic'
@@ -13,6 +14,15 @@ export const metadata: Metadata = {
   title: 'Предпросмотр — WorldCashbox',
   robots: { index: false, follow: false, nocache: true },
   alternates: { canonical: null },
+}
+
+function toHeroCopy(
+  hero: Record<string, unknown>,
+  contract: 'worldcashbox@1' | 'worldcashbox@2',
+): HeroCopy | PublicHeroModel {
+  const copy = hero as unknown as HeroCopy
+  if (contract !== 'worldcashbox@2') return copy
+  return hero as unknown as PublicHeroModel
 }
 
 export default async function CmsPreview({ params }: { params: { id: string } }) {
@@ -34,7 +44,10 @@ export default async function CmsPreview({ params }: { params: { id: string } })
         Предпросмотр · ревизия {snapshot.revision_id.slice(0, 8)} · до{' '}
         <time dateTime={snapshot.expires_at}>{new Date(snapshot.expires_at).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Yekaterinburg', hour: '2-digit', minute: '2-digit' })} ЕКБ</time>
       </aside>
-      <HomeContent products={products} heroCopy={snapshot.payload.hero as HeroCopy} />
+      <HomeContent
+        products={products}
+        heroCopy={toHeroCopy(snapshot.payload.hero, snapshot.renderer_contract)}
+      />
     </>
   )
 }
