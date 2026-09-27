@@ -1,8 +1,23 @@
 # Безопасный деплой - сохранение данных
 
-## ⚠️ ВАЖНО: Товары хранятся в файле `data/products.json`
+## Slice 08 note (public catalog)
 
-При деплое на сервер **НЕ УДАЛЯЙТЕ** файл `data/products.json`, иначе все товары будут потеряны!
+Production serves the public catalog from a **pinned CMS catalog release**
+(`CMS_CATALOG_PUBLIC_RENDER_MODE=cms` + `CMS_CATALOG_PUBLIC_RELEASE_ID`), not
+from live edits to `data/products.json`. See Sites
+`docs/slice-08-catalog-public-cutover.md` and
+`docs/cms-catalog-release-receiver.md`.
+
+`data/products.json` / `data/categories.json` remain on disk as
+**fallback/rollback** material for `legacy` mode. Keep them during deploys;
+do not treat them as the editorial source of truth while mode is `cms`.
+
+## ⚠️ ВАЖНО: Не удаляйте `data/products.json` на сервере
+
+При деплое на сервер **НЕ УДАЛЯЙТЕ** файл `data/products.json` — он нужен для
+emergency rollback на `legacy`. Пока публичный каталог в режиме `cms`,
+редактура идёт через Sites CMS → catalog release → pin, а не через правку
+этого JSON.
 
 ## Как безопасно обновить сайт
 
