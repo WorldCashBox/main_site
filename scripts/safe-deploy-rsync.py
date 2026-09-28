@@ -8,16 +8,15 @@ import tempfile
 import time
 from pathlib import Path
 
+from ssh_connect import HOST, USER, connect
+
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-HOST = '45.11.92.217'
-USER = 'root'
-PASSWORD = os.environ.get('WCB_SSH_PASSWORD', '')
 PROJECT = '/var/www/worldcashbox'
 LOCAL_ROOT = Path(__file__).resolve().parent.parent
 
 EXCLUDE_DIRS = {
-    'node_modules', '.next', '.git', 'scripts/qa-screenshots',
+    'node_modules', '.next', '.git', 'scripts/qa-screenshots', 'deploy',
 }
 EXCLUDE_FILES = {
     'data/products.json',
@@ -83,9 +82,7 @@ def create_archive() -> Path:
 def main():
     steps = []
     archive = None
-    client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(HOST, username=USER, password=PASSWORD)
+    client = connect()
     sftp = client.open_sftp()
 
     try:

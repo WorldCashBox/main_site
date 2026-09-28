@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """One-time server setup: SSH keys, git remote, deploy key."""
 import os
-import paramiko
 import sys
+
+from ssh_connect import connect
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-HOST = '45.11.92.217'
-USER = 'root'
-PASSWORD = os.environ.get('WCB_SSH_PASSWORD', '')
 PROJECT = '/var/www/worldcashbox'
 REPO = 'git@github.com:WorldCashBox/main_site.git'
 
@@ -29,12 +27,7 @@ def run(c, cmd, timeout=120):
 
 
 def main():
-    if not PASSWORD:
-        raise SystemExit('Set WCB_SSH_PASSWORD')
-
-    c = paramiko.SSHClient()
-    c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(HOST, username=USER, password=PASSWORD)
+    c = connect()
 
     # 1. Generate SSH keys if missing
     run(c, 'mkdir -p /root/.ssh && chmod 700 /root/.ssh')

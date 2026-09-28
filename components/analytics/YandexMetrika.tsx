@@ -21,6 +21,8 @@ export default function YandexMetrika() {
             k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
           })(window, document, "script", "https://mc.yandex.ru/metrika/tag.js?id=${counterId}", "ym");
 
+          window.dataLayer = window.dataLayer || [];
+
           ym(${counterId}, "init", {
             ssr: true,
             webvisor: true,

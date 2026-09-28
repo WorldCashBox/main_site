@@ -6,11 +6,10 @@ import sys
 import time
 from pathlib import Path
 
+from ssh_connect import connect
+
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-HOST = '45.11.92.217'
-USER = 'root'
-PASSWORD = os.environ.get('WCB_SSH_PASSWORD', '')
 PROJECT = '/var/www/worldcashbox'
 LOCAL_ROOT = Path(__file__).resolve().parent.parent
 
@@ -34,9 +33,7 @@ def upload_file(sftp, local_path, remote_path):
 
 def main():
     steps = []
-    client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(HOST, username=USER, password=PASSWORD)
+    client = connect()
     sftp = client.open_sftp()
 
     try:

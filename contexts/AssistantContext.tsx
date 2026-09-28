@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useState, ReactNode } from 'react'
+import { trackAssistantOpen } from '@/lib/yandex-metrika'
 
 interface AssistantContextType {
   isOpen: boolean
@@ -18,6 +19,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const openAssistant = (skip = false) => {
     setSkipWelcome(skip)
     setIsOpen(true)
+    trackAssistantOpen()
   }
 
   const closeAssistant = () => {

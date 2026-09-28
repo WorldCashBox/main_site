@@ -10,7 +10,7 @@ module.exports = {
       NODE_ENV: 'production',
       PORT: 3000,
       NEXT_PUBLIC_SITE_URL: 'https://worldcashbox.ru',
-      NEXT_PUBLIC_YANDEX_METRIKA_ID: '110434585',
+      NEXT_PUBLIC_YANDEX_METRIKA_ID: '49121116',
       // Переменные для интеграции с СБИС
       SBIS_SERVICE_KEY: 'JT1lnlaqTJ9ImP7Lhu6SnrDJFO7gQk5mO0tv83wsok4nbzS9ri4VbbvCKVeQIHDoMkwGnSCjMAF04M8pIL5tcH4BzaPsLiNuCijBx8Hp44w13YBWo7I6ID',
       SBIS_POINT_ID: '206',

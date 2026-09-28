@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-import os
-import paramiko
 import sys
 
-sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+from ssh_connect import connect
 
-HOST = '45.11.92.217'
-USER = 'root'
-PASSWORD = os.environ.get('WCB_SSH_PASSWORD', '')
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 cmds = [
     'pm2 list',
@@ -27,9 +23,7 @@ cmds = [
     'ls -la /var/www/worldcashbox/.next/BUILD_ID 2>/dev/null || echo NO_BUILD',
 ]
 
-c = paramiko.SSHClient()
-c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect(HOST, username=USER, password=PASSWORD)
+c = connect()
 
 for cmd in cmds:
     print('===', cmd, '===')

@@ -1,0 +1,10 @@
+{
+  "host": "45.11.92.217",
+  "user": "root",
+  "alias": "wcb-site",
+  "domain": "worldcashbox.ru",
+  "legacy_domain": "worldcashboxvl.ru",
+  "app_dir": "/var/www/worldcashbox",
+  "pm2_name": "worldcashbox",
+  "nginx_config": "/etc/nginx/sites-enabled/worldcashbox"
+}

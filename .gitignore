@@ -69,3 +69,13 @@ data/sbis-import-status.json
 # config backups
 ecosystem.config.js.backup
 *.backup.*
+
+# local agent / QA junk
+.playwright-cli/
+output/
+scripts/qa-screenshots/
+scripts/__pycache__/
+**/__pycache__/
+_tmp_*
+data/*.pre-*
+data/products.json.pre-*
