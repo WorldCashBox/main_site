@@ -79,3 +79,6 @@ scripts/__pycache__/
 _tmp_*
 data/*.pre-*
 data/products.json.pre-*
+
+# local SBIS product image dumps
+public/images/products/sbis/
