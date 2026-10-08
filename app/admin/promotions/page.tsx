@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import AdminSidebar from '@/components/admin/AdminSidebar'
-import { Plus, Edit, Trash2, Search, Calendar } from 'lucide-react'
+import { Plus, Edit, Trash2, Search, Calendar, ExternalLink } from 'lucide-react'
 import { motion } from 'framer-motion'
 import PromotionForm from '@/components/admin/PromotionForm'
 import { formatPromotionDate, isPromotionActive } from '@/lib/promotion-dates'
+
+const SITES_PROMOTIONS_URL =
+  'https://sites.worldcashbox.ru/worldcashbox/promotions'
 
 interface Promotion {
   id: number
@@ -21,6 +24,7 @@ interface Promotion {
 export default function AdminPromotions() {
   const [promotions, setPromotions] = useState<Promotion[]>([])
   const [loading, setLoading] = useState(true)
+  const [cmsManaged, setCmsManaged] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingPromotion, setEditingPromotion] = useState<Promotion | null>(null)
@@ -34,6 +38,7 @@ export default function AdminPromotions() {
       const response = await fetch('/api/admin/promotions')
       const data = await response.json()
       setPromotions(data.promotions || [])
+      setCmsManaged(data.source === 'cms')
     } catch (error) {
       console.error('Error loading promotions:', error)
     } finally {
@@ -42,6 +47,12 @@ export default function AdminPromotions() {
   }
 
   const handleDelete = async (id: number) => {
+    if (cmsManaged) {
+      alert(
+        'Акции ведутся в Sites CMS. Удаление здесь отключено — откройте Sites.',
+      )
+      return
+    }
     if (!confirm('Вы уверены, что хотите удалить эту акцию?')) return
 
     try {
@@ -50,13 +61,25 @@ export default function AdminPromotions() {
       })
       if (response.ok) {
         loadPromotions()
+      } else {
+        const data = await response.json().catch(() => ({}))
+        alert(
+          data.message ||
+            data.error ||
+            'Не удалось удалить акцию. Изменения не записаны.',
+        )
       }
     } catch (error) {
       console.error('Error deleting promotion:', error)
+      alert('Не удалось удалить акцию. Изменения не записаны.')
     }
   }
 
   const handleEdit = (promotion: Promotion) => {
+    if (cmsManaged) {
+      window.open(SITES_PROMOTIONS_URL, '_blank', 'noopener,noreferrer')
+      return
+    }
     setEditingPromotion(promotion)
     setShowForm(true)
   }
@@ -80,22 +103,55 @@ export default function AdminPromotions() {
     <div className="flex min-h-screen bg-gray-50">
       <AdminSidebar />
       <div className="flex-1 p-8">
-        <div className="mb-8 flex justify-between items-center">
+        <div className="mb-8 flex justify-between items-center gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Акции</h1>
-            <p className="text-gray-600 mt-2">Управление акциями и специальными предложениями</p>
+            <p className="text-gray-600 mt-2">
+              {cmsManaged
+                ? 'Просмотр текущего публичного списка. Редактирование — только в Sites CMS.'
+                : 'Управление акциями и специальными предложениями'}
+            </p>
           </div>
-          <button
-            onClick={() => {
-              setEditingPromotion(null)
-              setShowForm(true)
-            }}
-            className="bg-primary-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-700 transition-colors flex items-center space-x-2"
-          >
-            <Plus className="w-5 h-5" />
-            <span>Создать акцию</span>
-          </button>
+          {cmsManaged ? (
+            <a
+              href={SITES_PROMOTIONS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-primary-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-700 transition-colors flex items-center space-x-2"
+            >
+              <ExternalLink className="w-5 h-5" />
+              <span>Открыть в Sites</span>
+            </a>
+          ) : (
+            <button
+              onClick={() => {
+                setEditingPromotion(null)
+                setShowForm(true)
+              }}
+              className="bg-primary-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-700 transition-colors flex items-center space-x-2"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Создать акцию</span>
+            </button>
+          )}
         </div>
+
+        {cmsManaged && (
+          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Публичные акции уже отдаются из Sites CMS. Запись в{' '}
+            <code className="text-xs">data/promotions.json</code> отключена.
+            Меняйте карточки здесь:{' '}
+            <a
+              href={SITES_PROMOTIONS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold underline underline-offset-2"
+            >
+              sites.worldcashbox.ru → Акции
+            </a>
+            , затем опубликуйте content release.
+          </div>
+        )}
 
         <div className="mb-6">
           <div className="relative max-w-md">
@@ -174,19 +230,33 @@ export default function AdminPromotions() {
                   )}
 
                   <div className="flex space-x-2">
-                    <button
-                      onClick={() => handleEdit(promotion)}
-                      className="flex-1 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2"
-                    >
-                      <Edit className="w-4 h-4" />
-                      <span>Редактировать</span>
-                    </button>
-                    <button
-                      onClick={() => handleDelete(promotion.id)}
-                      className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {cmsManaged ? (
+                      <a
+                        href={SITES_PROMOTIONS_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span>В Sites</span>
+                      </a>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => handleEdit(promotion)}
+                          className="flex-1 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2"
+                        >
+                          <Edit className="w-4 h-4" />
+                          <span>Редактировать</span>
+                        </button>
+                        <button
+                          onClick={() => handleDelete(promotion.id)}
+                          className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -200,7 +270,7 @@ export default function AdminPromotions() {
           </div>
         )}
 
-        {showForm && (
+        {showForm && !cmsManaged && (
           <PromotionForm
             promotion={editingPromotion}
             onClose={handleFormClose}

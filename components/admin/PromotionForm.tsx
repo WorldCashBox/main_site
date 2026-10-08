@@ -92,7 +92,18 @@ export default function PromotionForm({ promotion, onClose, onSave }: PromotionF
         alert(promotion?.id ? 'Акция сохранена' : 'Акция создана и опубликована')
         onSave()
       } else {
-        alert('Ошибка при сохранении акции. Изменения не записаны — попробуйте ещё раз.')
+        const data = await response.json().catch(() => ({}))
+        if (data.error === 'legacy_promotions_read_only') {
+          alert(
+            'Акции уже ведутся в Sites CMS. Здесь сохранить нельзя — откройте https://sites.worldcashbox.ru/worldcashbox/promotions',
+          )
+        } else {
+          alert(
+            data.message ||
+              data.error ||
+              'Ошибка при сохранении акции. Изменения не записаны — попробуйте ещё раз.',
+          )
+        }
       }
     } catch (error) {
       console.error('Error saving promotion:', error)
