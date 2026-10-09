@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { submitToSBIS } from '@/lib/sbis'
 import { trackLeadFormServer } from '@/lib/metrika-measurement'
+import { isMailConfigured, sendLeadEmail } from '@/lib/contact-mail'
 
 /**
  * API endpoint для отправки заявок в СБИС
@@ -27,6 +28,18 @@ export async function POST(request: NextRequest) {
     // Отправка в СБИС
     await submitToSBIS(data)
 
+    let mailSent = false
+    if (isMailConfigured()) {
+      try {
+        mailSent = await sendLeadEmail({
+          ...data,
+          pageUrl: data.pageUrl || request.headers.get('referer') || undefined,
+        })
+      } catch (mailErr) {
+        console.error('Lead email failed (SBIS submit kept):', mailErr)
+      }
+    }
+
     await trackLeadFormServer({
       clientId: data.metrikaClientId || cookieMetrikaUid(request),
       pageUrl: data.pageUrl || request.headers.get('referer'),
@@ -38,7 +51,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    return NextResponse.json({ success: true, message: 'Заявка успешно отправлена' })
+    return NextResponse.json({ success: true, message: 'Заявка успешно отправлена', mailSent })
   } catch (error) {
     console.error('Ошибка обработки заявки:', error)
     return NextResponse.json(

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSabyLead } from '@/lib/saby'
 import { trackLeadFormServer } from '@/lib/metrika-measurement'
+import { isMailConfigured, sendLeadEmail } from '@/lib/contact-mail'
 
 /**
  * API endpoint для создания сделки в Saby CRM.
- * Уведомления менеджерам — штатно в СБИС (ответственный + настройки уведомлений CRM),
- * не через сторонние Telegram-боты.
+ * Параллельно — письмо на CONTACT_TO (как digital), если SMTP настроен.
+ * Уведомления менеджерам в CRM — штатно в СБИС; mail — дубль на почту.
  *
  * Ошибки CRM не маскируются success:true — иначе пользователь думает, что заявка ушла,
  * а лида нет (fallback /api/sbis/submit не доведён).
@@ -50,6 +51,18 @@ export async function POST(request: NextRequest) {
       const d = result?.d ?? result
       const leadId = d?.['@Документ'] || d?.ИдентификаторДокумента
 
+      let mailSent = false
+      if (isMailConfigured()) {
+        try {
+          mailSent = await sendLeadEmail({
+            ...data,
+            pageUrl: data.pageUrl || request.headers.get('referer') || undefined,
+          })
+        } catch (mailErr) {
+          console.error('Lead email failed (Saby lead kept):', mailErr)
+        }
+      }
+
       const metrika = await trackLeadFormServer({
         clientId: data.metrikaClientId || cookieMetrikaUid(request),
         pageUrl: data.pageUrl || request.headers.get('referer'),
@@ -67,6 +80,7 @@ export async function POST(request: NextRequest) {
         message: 'Сделка успешно создана в Saby CRM',
         leadId,
         metrikaTracked: metrika.ok,
+        mailSent,
       })
     } catch (sabyError: any) {
       console.error('Ошибка создания сделки в Saby CRM:', sabyError)
