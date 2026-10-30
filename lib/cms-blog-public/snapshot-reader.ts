@@ -1,4 +1,5 @@
 import { ReleaseConfigError, ReleaseRejected } from '../cms-release/errors.ts'
+import { resolveTargetReleaseId } from '../cms-release/pin.ts'
 import {
   prepareStorageRoot,
   readActivePointer,
@@ -31,13 +32,14 @@ export async function readPinnedBlogSnapshot(
 ): Promise<CmsBlogPublicModel> {
   const root = await prepareStorageRoot(input.storageRoot, input.checkoutRoot)
   const active = await readActivePointer(root)
-  if (active === null || active.release_id !== input.releaseId) {
+  if (active === null) {
     throw new ReleaseRejected(503, 'deployment_corrupt')
   }
+  const releaseId = resolveTargetReleaseId(input.releaseId, active.release_id)
 
   if (
     cache &&
-    cache.releaseId === input.releaseId &&
+    cache.releaseId === releaseId &&
     cache.manifestChecksum === active.manifest_checksum
   ) {
     return cache.model
@@ -45,11 +47,11 @@ export async function readPinnedBlogSnapshot(
 
   const envelope = await readStoredRelease(
     root,
-    input.releaseId,
+    releaseId,
     validateBlogReleaseEnvelope,
   )
   if (
-    envelope.release_id !== input.releaseId ||
+    envelope.release_id !== releaseId ||
     envelope.manifest_checksum !== active.manifest_checksum ||
     envelope.renderer_contract !== 'worldcashbox-blog@1'
   ) {

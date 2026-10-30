@@ -23,7 +23,7 @@ function finalizeEnvelope(envelope) {
   return { ...unsigned, manifest_checksum: checksum(unsigned) }
 }
 
-function sampleCatalogEnvelope({ withAsset = false } = {}) {
+function sampleCatalogEnvelope({ withAsset = false, releaseNumber = 4 } = {}) {
   const asset = {
     asset_id: randomUUID(),
     version_id: randomUUID(),
@@ -79,7 +79,7 @@ function sampleCatalogEnvelope({ withAsset = false } = {}) {
     org_id: 'wcb',
     site_key: 'worldcashbox',
     environment: 'production',
-    release_number: 4,
+    release_number: releaseNumber,
     renderer_contract: 'worldcashbox-catalog@1',
     entries: [
       {
@@ -262,5 +262,68 @@ test('corrupt catalog snapshot falls back to legacy', async () => {
       logFallback: () => undefined,
     })
     assert.equal(source.status, 'legacy_fallback')
+  })
+})
+
+test('RELEASE_ID=active follows the latest delivered catalog release', async () => {
+  await withStore(async (storage, checkout, contentStorage) => {
+    const first = sampleCatalogEnvelope()
+    const second = sampleCatalogEnvelope({ releaseNumber: 5 })
+    for (const envelope of [first, second]) {
+      const body = Buffer.from(JSON.stringify(envelope))
+      await receiveCatalogRelease({
+        body,
+        signature: signBody(body),
+        secret,
+        storageRoot: storage,
+        checkoutRoot: checkout,
+        contentSecret,
+        contentStorageRoot: contentStorage,
+      })
+    }
+    const env = {
+      CMS_CATALOG_PUBLIC_RENDER_MODE: 'cms',
+      CMS_CATALOG_PUBLIC_RELEASE_ID: 'active',
+      CMS_CATALOG_RELEASE_STORAGE_ROOT: storage,
+      CMS_RELEASE_STORAGE_ROOT: contentStorage,
+    }
+    const config = requireCmsCatalogPublicConfig(env, checkout)
+    assert.equal(config.releaseId, 'active')
+
+    const events = []
+    const source = await resolveCatalogPublicRenderSource({
+      env,
+      checkoutRoot: checkout,
+      logFallback: (e) => events.push(e),
+    })
+    assert.equal(source.status, 'cms')
+    assert.equal(source.model.release_id, second.release_id)
+    assert.equal(events.length, 0)
+
+    // An explicit pin to an older release is still rejected.
+    const stale = await resolveCatalogPublicRenderSource({
+      env: { ...env, CMS_CATALOG_PUBLIC_RELEASE_ID: first.release_id },
+      checkoutRoot: checkout,
+      logFallback: (e) => events.push(e),
+    })
+    assert.equal(stale.status, 'legacy_fallback')
+  })
+})
+
+test('RELEASE_ID=active without any delivered release falls back to legacy', async () => {
+  await withStore(async (storage, checkout, contentStorage) => {
+    const events = []
+    const source = await resolveCatalogPublicRenderSource({
+      env: {
+        CMS_CATALOG_PUBLIC_RENDER_MODE: 'cms',
+        CMS_CATALOG_PUBLIC_RELEASE_ID: 'active',
+        CMS_CATALOG_RELEASE_STORAGE_ROOT: storage,
+        CMS_RELEASE_STORAGE_ROOT: contentStorage,
+      },
+      checkoutRoot: checkout,
+      logFallback: (e) => events.push(e),
+    })
+    assert.equal(source.status, 'legacy_fallback')
+    assert.equal(events.at(-1)?.reason, 'deployment_corrupt')
   })
 })

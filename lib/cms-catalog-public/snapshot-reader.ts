@@ -1,4 +1,5 @@
 import { ReleaseConfigError, ReleaseRejected } from '../cms-release/errors.ts'
+import { resolveTargetReleaseId } from '../cms-release/pin.ts'
 import {
   prepareStorageRoot,
   readActivePointer,
@@ -34,13 +35,11 @@ export async function readPinnedCatalogSnapshot(
   if (active === null) {
     throw new ReleaseRejected(503, 'deployment_corrupt')
   }
-  if (active.release_id !== input.releaseId) {
-    throw new ReleaseRejected(503, 'deployment_corrupt')
-  }
+  const releaseId = resolveTargetReleaseId(input.releaseId, active.release_id)
 
   if (
     cache &&
-    cache.releaseId === input.releaseId &&
+    cache.releaseId === releaseId &&
     cache.manifestChecksum === active.manifest_checksum
   ) {
     return cache.model
@@ -48,11 +47,11 @@ export async function readPinnedCatalogSnapshot(
 
   const envelope = await readStoredRelease(
     root,
-    input.releaseId,
+    releaseId,
     validateCatalogReleaseEnvelope,
   )
   if (
-    envelope.release_id !== input.releaseId ||
+    envelope.release_id !== releaseId ||
     envelope.manifest_checksum !== active.manifest_checksum ||
     envelope.renderer_contract !== 'worldcashbox-catalog@1'
   ) {
