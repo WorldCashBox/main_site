@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { submitToSBIS } from '@/lib/sbis'
+import { SbisIntegrationUnavailableError, submitToSBIS } from '@/lib/sbis'
 import { trackLeadFormServer } from '@/lib/metrika-measurement'
 import { isMailConfigured, sendLeadEmail } from '@/lib/contact-mail'
 
@@ -53,6 +53,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Заявка успешно отправлена', mailSent })
   } catch (error) {
+    if (error instanceof SbisIntegrationUnavailableError) {
+      return NextResponse.json(
+        { error: 'CRM временно недоступна. Позвоните нам или напишите в мессенджер.' },
+        { status: 503 },
+      )
+    }
     console.error('Ошибка обработки заявки:', error)
     return NextResponse.json(
       { error: 'Произошла ошибка при обработке заявки' },

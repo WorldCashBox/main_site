@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Send, CheckCircle } from 'lucide-react'
 import { Product } from '@/data/products'
-import { submitToSBIS } from '@/lib/sbis'
 import { formatPhoneNumber, getPhoneDigits } from '@/lib/phoneMask'
 import { findCompanyByINN, validateINN, extractINN } from '@/lib/companySearch'
 import { getMetrikaClientId, trackPurchase } from '@/lib/yandex-metrika'
@@ -268,20 +267,20 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
                     <span className="text-xl">🤖</span>
                     <p className="text-sm font-bold text-primary-700">Заявка от ассистента-менеджера</p>
                   </div>
-                  <div className="text-xs text-gray-600 space-y-1">
+                  <ul className="text-xs text-gray-600 space-y-1 list-disc pl-4">
                     {assistantData.selectedProducts && assistantData.selectedProducts.length > 0 && (
-                      <div>• Подобранные товары: <span className="font-semibold">{assistantData.selectedProducts.length} шт.</span></div>
+                      <li>Подобранные товары: <span className="font-semibold">{assistantData.selectedProducts.length} шт.</span></li>
                     )}
                     {assistantData.needs && assistantData.needs.length > 0 && (
-                      <div>• Потребности: <span className="font-semibold">{assistantData.needs.length} выбрано</span></div>
+                      <li>Потребности: <span className="font-semibold">{assistantData.needs.length} выбрано</span></li>
                     )}
                     {assistantData.size && (
-                      <div>• Масштаб бизнеса: <span className="font-semibold">{assistantData.size}</span></div>
+                      <li>Масштаб бизнеса: <span className="font-semibold">{assistantData.size}</span></li>
                     )}
                     {assistantData.budget && (
-                      <div>• Бюджет: <span className="font-semibold">{assistantData.budget}</span></div>
+                      <li>Бюджет: <span className="font-semibold">{assistantData.budget}</span></li>
                     )}
-                  </div>
+                  </ul>
                 </div>
               )}
               
