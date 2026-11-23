@@ -287,6 +287,10 @@ export default function AdminProducts() {
           `Обновлено цен: ${data.stats.pricesUpdated || 0}\n` +
           `Обновлено остатков: ${data.stats.stockUpdated || 0}\n` +
           `Не найдено: ${data.stats.notFound || 0}\n` +
+          `Неоднозначных совпадений: ${data.stats.ambiguousMatches || 0}\n` +
+          `Не найдено в CMS: ${data.stats.cmsMissing || 0}\n` +
+          `Изменено в CMS: ${data.stats.cmsUpdated || 0}\n` +
+          `Для публикации на сайте нужен новый catalog-релиз и его закрепление.\n` +
           `Товаров в СБИС: ${data.stats.totalPricesInSBIS || 0}`
         alert(message)
         loadProducts()

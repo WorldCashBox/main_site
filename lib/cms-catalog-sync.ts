@@ -56,13 +56,14 @@ export function authorizeSiteSbisRequest(
 }
 
 export function productToCmsPayload(product: Product): Record<string, unknown> {
+  const gallery = (product as Product & { gallery?: unknown }).gallery
   const payload: Record<string, unknown> = {
     id: product.id,
     name: product.name,
     category: product.category,
     description: product.description || product.name,
     features: Array.isArray(product.features) ? product.features : [],
-    gallery: [],
+    gallery: Array.isArray(gallery) ? gallery : [],
   }
   if (product.subcategory) payload.subcategory = product.subcategory
   if (typeof product.price === 'number') payload.price = product.price
@@ -89,19 +90,17 @@ export function productToCmsPayload(product: Product): Record<string, unknown> {
   return payload
 }
 
-async function postCmsJson<T>(
+async function requestCmsJson<T>(
   path: string,
-  body: unknown,
+  init: RequestInit,
 ): Promise<T> {
   const { baseUrl, secret } = requireCmsCatalogSyncConfig()
+  const headers = new Headers(init.headers)
+  headers.set('Authorization', `Bearer ${secret}`)
+  headers.set('Accept', 'application/json')
   const response = await fetch(`${baseUrl}${path}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${secret}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify(body),
+    ...init,
+    headers,
     cache: 'no-store',
   })
   const text = await response.text()
@@ -120,9 +119,46 @@ async function postCmsJson<T>(
       typeof (parsed as { error?: { code?: string } }).error?.code === 'string'
         ? (parsed as { error: { code: string } }).error.code
         : `http_${response.status}`
-    throw new Error(`CMS catalog sync failed: ${code}`)
+    throw new Error(`CMS catalog request failed: ${code}`)
   }
   return parsed as T
+}
+
+async function postCmsJson<T>(path: string, body: unknown): Promise<T> {
+  return requestCmsJson<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+type CmsProductEntry = {
+  content_type: string
+  entry_key: string
+  current_revision: { payload: Record<string, unknown> } | null
+}
+
+export async function cmsListProducts(): Promise<Product[]> {
+  const { siteKey } = requireCmsCatalogSyncConfig()
+  const entries = await requestCmsJson<CmsProductEntry[]>(
+    `/api/v1/sites/${siteKey}/products/sbis-sync-source`,
+    { method: 'GET' },
+  )
+  return entries.map((entry) => {
+    const payload = entry.current_revision?.payload
+    const productId = payload?.id
+    if (
+      !payload ||
+      entry.content_type !== 'product' ||
+      typeof productId !== 'string' ||
+      entry.entry_key !== `product:${productId}` ||
+      typeof payload.name !== 'string' ||
+      typeof payload.category !== 'string'
+    ) {
+      throw new Error('CMS returned an invalid product entry')
+    }
+    return payload as unknown as Product
+  })
 }
 
 export async function cmsBulkUpsertProducts(

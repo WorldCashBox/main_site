@@ -4,8 +4,6 @@ import {
   getSBISPriceLists, 
   getSBISPrices, 
   formatSBISDate,
-  getSBISProductPrice,
-  searchSBISProductByCode 
 } from '@/lib/sbis-prices'
 import {
   getSBISStock,
@@ -17,8 +15,10 @@ import {
 import { isAdminAuthenticated } from '@/lib/office-auth'
 import {
   authorizeSiteSbisRequest,
+  cmsListProducts,
   cmsSbisSyncProducts,
 } from '@/lib/cms-catalog-sync'
+import { findExactSbisMatch } from '@/lib/sbis-product-match'
 import { getProductsServer } from '@/lib/products-server'
 
 // Помечаем route как динамический, так как он использует process.env и файловую систему
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
     // Загружаем товары из публичного resolver
     let products: Product[] = []
     try {
-      products = await getProductsServer()
+      products = await cmsListProducts()
     } catch (error) {
       console.error('Ошибка чтения товаров:', error)
       return NextResponse.json(
@@ -167,23 +167,42 @@ export async function POST(request: NextRequest) {
     let hasMore = true
     let position: number | undefined = undefined // Используем position для пагинации в v2 API
     const pageSize = 1000 // Максимальный размер страницы в v2 API
+    const maxPriceItems = 50000
 
     try {
       while (hasMore) {
         // Метод getSBISPrices теперь использует /retail/v2/nomenclature/list (пункт 8, API v2)
         // actualDate не требуется для этого метода, но оставляем для совместимости
         const actualDate = formatSBISDate()
-        const pricesResponse = await getSBISPrices(priceListId, SBIS_POINT_ID, actualDate, undefined, undefined, pageSize)
+        const pricesResponse = await getSBISPrices(
+          priceListId,
+          SBIS_POINT_ID,
+          actualDate,
+          undefined,
+          undefined,
+          pageSize,
+          position,
+          undefined,
+          'after',
+        )
         allPrices = allPrices.concat(pricesResponse.items)
         hasMore = pricesResponse.hasMore
-        
-        // В v2 API пагинация через position, но для простоты используем pageSize=1000
-        // Если нужно получить больше товаров, можно добавить поддержку position/order
-        if (!hasMore || allPrices.length >= 10000) {
-          // Защита от слишком большого количества товаров
-          console.log(`Загружено ${allPrices.length} товаров, останавливаем загрузку`)
-          break
+
+        if (hasMore) {
+          if (
+            pricesResponse.lastPosition === undefined ||
+            pricesResponse.lastPosition === position
+          ) {
+            throw new Error('СБИС не вернул новую позицию для следующей страницы')
+          }
+          position = pricesResponse.lastPosition
         }
+        if (allPrices.length > maxPriceItems) {
+          throw new Error(`Список СБИС превысил лимит ${maxPriceItems} товаров`)
+        }
+      }
+      if (allPrices.length === 0) {
+        throw new Error('СБИС вернул пустой список товаров; синхронизация остановлена')
       }
       console.log(`✓ Загружено ${allPrices.length} товаров из прайс-листа СБИС (API v2)`)
       // Логируем структуру первых товаров для отладки
@@ -339,6 +358,7 @@ export async function POST(request: NextRequest) {
     let updatedCount = 0
     let updatedStockCount = 0
     let notFoundCount = 0
+    let ambiguousMatchCount = 0
     const now = new Date().toISOString()
 
     for (const product of products) {
@@ -349,160 +369,43 @@ export async function POST(request: NextRequest) {
 
       let newPrice: number | null = null
       let newStock: number | null = null
+      let matchedSbisProduct: (typeof allPrices)[number] | null = null
+      let sbisMatchAmbiguous = false
 
-      if (product.sbisId && allPrices.length > 0) {
-        // Нормализуем sbisId для поиска (убираем пробелы, приводим к строке)
-        const normalizedSbisId = String(product.sbisId).trim().toUpperCase()
-        
-        // Ищем цену в загруженных данных
-        // Пробуем разные варианты сопоставления (в порядке приоритета):
-        const priceItem = allPrices.find(item => {
-          // Приоритет 1: Точное совпадение кода товара (nomNumber) - с нормализацией
-          if (item.code) {
-            const normalizedCode = String(item.code).trim().toUpperCase()
-            if (normalizedCode === normalizedSbisId) {
-              console.log(`✓ Товар ${product.name} найден по коду (nomNumber): ${item.code} === ${product.sbisId}`)
-              return true
-            }
-            // Частичное совпадение (если код содержит sbisId или наоборот)
-            if (normalizedCode.includes(normalizedSbisId) || normalizedSbisId.includes(normalizedCode)) {
-              console.log(`⚠ Товар ${product.name} найден по частичному совпадению кода: ${item.code} ~ ${product.sbisId}`)
-              return true
-            }
+      if (product.sbisId) {
+        const match = findExactSbisMatch(product.sbisId, allPrices)
+        if (match.kind === 'match') {
+          matchedSbisProduct = match.item
+          if (Number.isFinite(match.item.price) && match.item.price > 0) {
+            newPrice = match.item.price
           }
-          // Приоритет 2: Точное совпадение артикула (article) - с нормализацией
-          if (item.article) {
-            const normalizedArticle = String(item.article).trim().toUpperCase()
-            if (normalizedArticle === normalizedSbisId) {
-              console.log(`✓ Товар ${product.name} найден по артикулу: ${item.article} === ${product.sbisId}`)
-              return true
-            }
-            // Частичное совпадение
-            if (normalizedArticle.includes(normalizedSbisId) || normalizedSbisId.includes(normalizedArticle)) {
-              console.log(`⚠ Товар ${product.name} найден по частичному совпадению артикула: ${item.article} ~ ${product.sbisId}`)
-              return true
-            }
-          }
-          // Приоритет 3: Точное совпадение ID
-          if (String(item.id) === normalizedSbisId) {
-            console.log(`✓ Товар ${product.name} найден по ID: ${item.id}`)
-            return true
-          }
-          // Приоритет 4: Частичное совпадение по названию (как запасной вариант)
-          if (item.name && product.name) {
-            const itemNameLower = item.name.toLowerCase().trim()
-            const productNameLower = product.name.toLowerCase().trim()
-            // Проверяем, содержит ли одно название другое (с допуском на небольшие различия)
-            if (itemNameLower === productNameLower || 
-                itemNameLower.includes(productNameLower) || 
-                productNameLower.includes(itemNameLower)) {
-              console.log(`⚠ Товар ${product.name} найден по названию (неточное совпадение): ${item.name}`)
-              return true
-            }
-          }
-          return false
-        })
-        
-        if (priceItem) {
-          newPrice = priceItem.price
-          console.log(`Цена для товара ${product.name} (sbisId: ${product.sbisId}): ${newPrice}`)
-        } else {
-          // Показываем примеры кодов из СБИС для отладки
-          const sampleCodes = allPrices
-            .filter(p => p.code || p.article)
-            .slice(0, 10)
-            .map(p => ({ code: p.code, article: p.article, name: p.name, id: p.id }))
-          console.warn(`Товар ${product.name} (sbisId: ${product.sbisId}) не найден в прайс-листе. Доступно товаров: ${allPrices.length}`)
-          console.warn(`Примеры кодов из СБИС:`, JSON.stringify(sampleCodes, null, 2))
+        } else if (match.kind === 'ambiguous') {
+          sbisMatchAmbiguous = true
+          ambiguousMatchCount++
+          console.warn('Неоднозначное совпадение СБИС для товара ' + product.id + '; запись пропущена')
         }
       }
 
-      // Если не нашли в общем списке, пробуем поиск по коду через searchString
-      if (newPrice === null && product.sbisId) {
-        try {
-          console.log(`[SBIS] Пробуем найти товар по коду "${product.sbisId}" через searchString...`)
-          
-          // Сначала пробуем поиск в указанном прайс-листе
-          let foundProduct = priceListId 
-            ? await searchSBISProductByCode(
-                String(product.sbisId),
-                priceListId,
-                undefined // Не передаем pointId, так как он вызывает ошибку
-              )
-            : null
-          
-          // Если не нашли в прайс-листе, пробуем поиск по всему каталогу (без priceListId)
-          if (!foundProduct) {
-            console.log(`[SBIS] Товар не найден в прайс-листе ${priceListId}, пробуем поиск по всему каталогу...`)
-            foundProduct = await searchSBISProductByCode(
-              String(product.sbisId),
-              0, // 0 означает поиск по всему каталогу
-              undefined
-            )
-          }
-          
-          if (foundProduct) {
-            newPrice = foundProduct.price
-            console.log(`✓ Товар ${product.name} найден по коду через searchString: цена = ${newPrice}`)
-            
-            // Если в найденном товаре есть остаток, используем его
-            if (foundProduct.balance !== undefined && foundProduct.balance !== null) {
-              // Преобразуем balance в число (может быть string или number)
-              newStock = typeof foundProduct.balance === 'string' 
-                ? parseFloat(foundProduct.balance) || 0 
-                : Number(foundProduct.balance) || 0
-              console.log(`✓ Остаток для товара ${product.name} из searchString: ${newStock}`)
-            }
-          } else {
-            console.warn(`Товар с кодом "${product.sbisId}" не найден через searchString ни в прайс-листе, ни в каталоге`)
-          }
-        } catch (error) {
-          console.error(`Ошибка поиска товара по коду ${product.sbisId}:`, error)
-        }
-      }
-      
-      // Если все еще не нашли и sbisId - числовой ID, пробуем получить индивидуально
-      if (newPrice === null && product.sbisId && priceListId && !isNaN(Number(product.sbisId))) {
-        try {
-          newPrice = await getSBISProductPrice(Number(product.sbisId), priceListId, SBIS_POINT_ID)
-        } catch (error) {
-          console.error(`Ошибка получения цены для товара ${product.id} (sbisId: ${product.sbisId}):`, error)
-        }
-      }
-
-      // Получаем остатки товара
-      if (syncStock && warehouseId && product.sbisId) {
-        if (allStock.length > 0) {
-          // Ищем остатки в загруженных данных
-          const stockItem = allStock.find(item => 
-            String(item.id) === String(product.sbisId)
-          )
-          
-          if (stockItem) {
-            newStock = stockItem.stock
-          }
+      // Stocks are keyed by the exact SBIS item ID, not by a possibly textual code.
+      if (syncStock && warehouseId && matchedSbisProduct && !sbisMatchAmbiguous) {
+        const stockItem = allStock.find(
+          (item) => String(item.id) === String(matchedSbisProduct?.id),
+        )
+        if (stockItem) {
+          newStock = stockItem.stock
         }
 
-        // Если не нашли в общем списке, пробуем получить индивидуально
-        // Для этого нужны числовые ID склада и компании, которые уже получены выше
         if (newStock === null && warehouse && companyId !== null) {
           try {
-            // Преобразуем sbisId в число (если это числовой ID, а не код)
-            const productIdNum = typeof product.sbisId === 'string' 
-              ? parseInt(product.sbisId, 10) 
-              : product.sbisId
-            
-            if (!isNaN(Number(productIdNum))) {
+            const productIdNum = Number(matchedSbisProduct.id)
+            if (Number.isFinite(productIdNum)) {
               newStock = await getSBISProductStock(productIdNum, warehouse.id, companyId)
-            } else {
-              console.log(`[SBIS] sbisId "${product.sbisId}" не является числовым ID, пропускаем индивидуальный запрос остатков`)
             }
           } catch (error) {
-            console.error(`Ошибка получения остатков для товара ${product.id} (sbisId: ${product.sbisId}):`, error)
+            console.error('Ошибка получения остатков для товара ' + product.id + ':', error)
           }
         }
       }
-
       // Обновляем цену (обновляем всегда, если найдена новая цена)
       if (newPrice !== null) {
         const oldPrice = product.price
@@ -517,7 +420,7 @@ export async function POST(request: NextRequest) {
         }
       } else if (newPrice === null && product.sbisId) {
         console.warn(`✗ Цена не найдена для товара ${product.name} (sbisId: ${product.sbisId})`)
-        notFoundCount++
+        if (!sbisMatchAmbiguous) notFoundCount++
       }
 
       // Обновляем остатки
@@ -573,6 +476,7 @@ export async function POST(request: NextRequest) {
         pricesUpdated: updatedCount,
         stockUpdated: updatedStockCount,
         notFound: notFoundCount,
+        ambiguousMatches: ambiguousMatchCount,
         cmsUpdated: cmsResult.updated,
         cmsUnchanged: cmsResult.unchanged,
         cmsMissing: cmsResult.missing,
@@ -600,6 +504,7 @@ export async function POST(request: NextRequest) {
  */
 export async function GET() {
   try {
+    // This public status endpoint describes the snapshot currently served to visitors.
     const products: Product[] = await getProductsServer()
     
     const withPrices = products.filter(p => p.price !== undefined && p.price !== null)

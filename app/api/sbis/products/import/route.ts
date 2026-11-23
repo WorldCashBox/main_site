@@ -30,8 +30,12 @@ import { isAdminAuthenticated } from '@/lib/office-auth'
 import {
   authorizeSiteSbisRequest,
   cmsBulkUpsertProducts,
+  cmsListProducts,
 } from '@/lib/cms-catalog-sync'
-import { getProductsServer } from '@/lib/products-server'
+import {
+  findCmsSbisProductMatch,
+  normalizeSbisIdentifier,
+} from '@/lib/sbis-product-match'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -584,15 +588,9 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     
     console.log(`[SBIS Import] Получено остатков (сумма по всем складам): ${stockMap.size}`)
     
-    // 5. Загружаем существующие товары из публичного resolver (CMS или legacy)
-    let existingProducts: Product[] = []
-    try {
-      existingProducts = await getProductsServer()
-      console.log(`[SBIS Import] Источник чтения: public catalog resolver (${existingProducts.length})`)
-    } catch {
-      existingProducts = []
-      console.log(`[SBIS Import] Каталог недоступен, начинаем с пустого набора`)
-    }
+    // Read all active CMS products, including products hidden from the public release.
+    const existingProducts: Product[] = await cmsListProducts()
+    console.log(`[SBIS Import] Источник чтения: Sites CMS (${existingProducts.length})`)
 
     console.log(`[SBIS Import] Существующих товаров: ${existingProducts.length}`)
     
@@ -609,16 +607,30 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     
     // ВАЖНО: Удаляем дубликаты из allProducts перед обработкой
     // Используем Set для отслеживания уникальных товаров по ID или коду
-    const uniqueProducts = new Map<string | number, typeof allProducts[0]>()
+    const uniqueProducts = new Map<string, typeof allProducts[0]>()
     for (const sbisProduct of allProducts) {
-      // Используем ID или код как ключ для уникальности
-      const key = sbisProduct.code || sbisProduct.id
+      // Internal SBIS ID is the only reliable key for deduplicating source rows.
+      const key = normalizeSbisIdentifier(sbisProduct.id)
+      if (!key) throw new Error('СБИС вернул товар без идентификатора')
       if (!uniqueProducts.has(key)) {
         uniqueProducts.set(key, sbisProduct)
       }
     }
     const deduplicatedProducts = Array.from(uniqueProducts.values())
     console.log(`[SBIS Import] После удаления дубликатов: ${deduplicatedProducts.length} уникальных товаров (было: ${allProducts.length})`)
+
+    const productByCode = new Map<string, string>()
+    for (const sbisProduct of deduplicatedProducts) {
+      if (!sbisProduct.price || sbisProduct.price <= 0) continue
+      const code = normalizeSbisIdentifier(sbisProduct.code)
+      const sbisId = normalizeSbisIdentifier(sbisProduct.id)
+      if (!code || !sbisId) continue
+      const previousId = productByCode.get(code)
+      if (previousId && previousId !== sbisId) {
+        throw new Error('СБИС вернул несколько товаров с одним кодом; импорт остановлен')
+      }
+      productByCode.set(code, sbisId)
+    }
     
     for (const sbisProduct of deduplicatedProducts) {
       processedCount++
@@ -649,16 +661,18 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
         }
       }
       
-      // Генерируем ID товара
-      const productId = generateProductId(sbisProduct.name, sbisProduct.code)
-      
-      // Проверяем, существует ли товар
-      const existingProduct = existingProducts.find(p => 
-        p.id === productId || 
-        p.sbisId === String(sbisProduct.id) || 
-        (sbisProduct.code && p.sbisId === sbisProduct.code) ||
-        (sbisProduct.code && p.sbisId === String(sbisProduct.id))
+      // Match only exact SBIS identities or the same deterministic CMS key.
+      const generatedProductId = generateProductId(sbisProduct.name, sbisProduct.code)
+      const existingMatch = findCmsSbisProductMatch(
+        existingProducts,
+        { id: sbisProduct.id, code: sbisProduct.code },
+        generatedProductId,
       )
+      if (existingMatch.kind === 'ambiguous') {
+        throw new Error(`Неоднозначное сопоставление товара СБИС: ${sbisProduct.id}`)
+      }
+      const existingProduct = existingMatch.kind === 'match' ? existingMatch.item : undefined
+      const productId = existingProduct?.id || generatedProductId
       
       // Получаем остаток (только для товаров, не для услуг)
       const stock = category !== 'services' ? (stockMap.get(Number(sbisProduct.id)) || 0) : undefined
@@ -674,6 +688,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       }
       
       const productData: Product = {
+        ...(existingProduct || {}),
         id: productId,
         name: sbisProduct.name,
         category,
@@ -700,12 +715,9 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       
       if (existingProduct) {
         // Обновляем существующий товар
-        const index = existingProducts.findIndex(p => p.id === productId)
+        const index = existingProducts.findIndex(p => p.id === existingProduct.id)
         if (index === -1) {
-          console.error(`[SBIS Import] ОШИБКА: Товар найден, но индекс не найден: ${productId}`)
-          // Если индекс не найден, создаем новый товар
-          existingProducts.push(productData)
-          createdProducts.push(productData)
+          throw new Error(`CMS product disappeared during import: ${existingProduct.id}`)
         } else {
           if (force) {
             // Обновляем существующий товар полностью
@@ -807,7 +819,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       status: 'done',
       phase: 'done',
       percent: 100,
-      message: `Готово: создано ${createdProducts.length}, обновлено ${updatedProducts.length}`,
+      message: `Готово: создано ${createdProducts.length}, обновлено ${updatedProducts.length}. Данные сохранены в CMS; для публикации нужен новый catalog-релиз и его закрепление.`,
       finishedAt: new Date().toISOString(),
       stats,
       error: undefined,
