@@ -184,6 +184,6 @@ export const rootMetadata: Metadata = {
   },
   verification: {
     google: 'KbUZ9IFmepzouQh6tDMFUzUGZaSRKkBRflDH5HqUMQY',
-    yandex: '9e66e0c059d268bf',
+    yandex: '383d797db1c95971',
   },
 }
