@@ -42,6 +42,20 @@ export function findCmsSbisProductMatch<
   identity: Pick<SbisProductIdentity, 'id' | 'code'>,
   generatedProductId: string,
 ): SbisMatch<T> {
+  // CMS stores the SBIS nomenclature code in sbisId when it is available.
+  // The unrelated internal numeric SBIS id can equal another product's code.
+  const code = normalizeSbisIdentifier(identity.code)
+  if (code) {
+    const codeMatches = products.filter(
+      (product) => normalizeSbisIdentifier(product.sbisId) === code,
+    )
+    if (codeMatches.length > 1) return { kind: 'ambiguous' }
+    if (codeMatches.length === 1) {
+      const generatedMatch = products.find((product) => product.id === generatedProductId)
+      if (generatedMatch && generatedMatch.id !== codeMatches[0].id) return { kind: 'ambiguous' }
+      return { kind: 'match', item: codeMatches[0] }
+    }
+  }
   const identifiers = new Set(
     [identity.id, identity.code]
       .map(normalizeSbisIdentifier)

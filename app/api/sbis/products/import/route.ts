@@ -669,7 +669,9 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
         generatedProductId,
       )
       if (existingMatch.kind === 'ambiguous') {
-        throw new Error(`Неоднозначное сопоставление товара СБИС: ${sbisProduct.id}`)
+        skippedProducts.push(`${sbisProduct.name} (${sbisProduct.id})`)
+        console.warn(`[SBIS Import] Неоднозначное сопоставление, товар пропущен: ${sbisProduct.id}`)
+        continue
       }
       const existingProduct = existingMatch.kind === 'match' ? existingMatch.item : undefined
       const productId = existingProduct?.id || generatedProductId
@@ -744,6 +746,15 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
               updateData.inStock = productData.inStock
               updateData.stockUpdatedAt = productData.stockUpdatedAt
             }
+
+            const previous = existingProducts[index]
+            const unchanged = previous.price === updateData.price &&
+              String(previous.sbisId ?? '') === String(updateData.sbisId ?? '') &&
+              previous.sbisPriceListId === updateData.sbisPriceListId &&
+              String(previous.sbisWarehouseId ?? '') === String(updateData.sbisWarehouseId ?? '') &&
+              (category === 'services' || (previous.stock === updateData.stock && previous.inStock === updateData.inStock)) &&
+              (!image || Boolean(previous.image))
+            if (unchanged) continue
             
             existingProducts[index] = {
               ...existingProducts[index],
@@ -780,7 +791,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     console.log(`[SBIS Import] - Обновлено существующих: ${updatedProducts.length}`)
     console.log(`[SBIS Import] - Пропущено без цены: ${skippedNoPrice}`)
 
-    const cmsResult = await cmsBulkUpsertProducts(existingProducts)
+    const cmsResult = await cmsBulkUpsertProducts([...createdProducts, ...updatedProducts])
     console.log(
       `[SBIS Import] CMS upsert: created=${cmsResult.created} updated=${cmsResult.updated} unchanged=${cmsResult.unchanged}`,
     )
@@ -802,6 +813,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       updated: updatedProducts.length,
       skipped: skippedNoPrice,
       skippedNoPrice: skippedNoPrice,
+      ambiguous: skippedProducts,
       skippedByAllowlist,
       allowlistFolders: Array.from(matchedAllowlistFolders),
       categories: categoryStats,
@@ -819,7 +831,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       status: 'done',
       phase: 'done',
       percent: 100,
-      message: `Готово: создано ${createdProducts.length}, обновлено ${updatedProducts.length}. Данные сохранены в CMS; для публикации нужен новый catalog-релиз и его закрепление.`,
+      message: `Готово: создано ${createdProducts.length}, обновлено ${updatedProducts.length}, пропущено из-за неоднозначности ${skippedProducts.length}. Данные сохранены в CMS; для публикации нужен новый catalog-релиз.`,
       finishedAt: new Date().toISOString(),
       stats,
       error: undefined,
