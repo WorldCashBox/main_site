@@ -20,9 +20,9 @@ export async function getProductsServer(): Promise<Product[]> {
   noStore()
   const source = await resolveCatalogPublicRenderSource()
   if (source.kind === 'cms') {
-    return source.model.products
+    return source.model.products.filter((product) => product.category !== 'video')
   }
-  return readLegacyProducts()
+  return (await readLegacyProducts()).filter((product) => product.category !== 'video')
 }
 
 export async function getProductByIdServer(id: string): Promise<Product | null> {

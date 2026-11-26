@@ -35,7 +35,6 @@ export const categories = [
   { id: 'equipment', name: 'Оборудование', icon: '🖥️' },
   { id: 'consumables', name: 'Расходные материалы', icon: '📄' },
   { id: 'software', name: 'Программное обеспечение', icon: '💾' },
-  { id: 'video', name: 'Видеонаблюдение', icon: '📹' },
   { id: 'services', name: 'Услуги', icon: '🔧' },
 ]
 

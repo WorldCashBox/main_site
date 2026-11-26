@@ -9,7 +9,6 @@ import { useCart } from '@/contexts/CartContext'
 const catalogActivePrefixes = [
   '/catalog',
   '/oborudovaniekatalog',
-  '/videonabludenie',
   '/programmnoeobespechenie',
   '/gotovye-komplekty',
   '/datamobile',

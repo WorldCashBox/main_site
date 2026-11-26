@@ -27,9 +27,9 @@ async function readLegacyCategories(): Promise<Category[]> {
 export async function getCategoriesServer(): Promise<Category[]> {
   const source = await resolveCatalogPublicRenderSource()
   if (source.kind === 'cms') {
-    return source.model.categories
+    return source.model.categories.filter((category) => category.id !== 'video')
   }
-  return readLegacyCategories()
+  return (await readLegacyCategories()).filter((category) => category.id !== 'video')
 }
 
 export async function saveCategoriesServer(categories: Category[]): Promise<void> {

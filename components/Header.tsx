@@ -173,13 +173,6 @@ export default function Header() {
                     Расходные материалы
                   </Link>
                   <Link
-                    href="/videonabludenie"
-                    className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
-                    onClick={() => setIsCatalogOpen(false)}
-                  >
-                    Видеонаблюдение
-                  </Link>
-                  <Link
                     href="/programmnoeobespechenie"
                     className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors duration-150 whitespace-nowrap"
                     onClick={() => setIsCatalogOpen(false)}
@@ -401,9 +394,6 @@ export default function Header() {
                 )}
                 <Link href="/catalog/raskhodnyematerialy" className="block py-2.5 text-base text-gray-800 hover:text-primary-600" onClick={closeMobileMenu}>
                   Расходные материалы
-                </Link>
-                <Link href="/videonabludenie" className="block py-2.5 text-base text-gray-800 hover:text-primary-600" onClick={closeMobileMenu}>
-                  Видеонаблюдение
                 </Link>
                 <Link href="/programmnoeobespechenie" className="block py-2.5 text-base text-gray-800 hover:text-primary-600" onClick={closeMobileMenu}>
                   Программное обеспечение
