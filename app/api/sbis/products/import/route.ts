@@ -589,7 +589,8 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     console.log(`[SBIS Import] Получено остатков (сумма по всем складам): ${stockMap.size}`)
     
     // Read all active CMS products, including products hidden from the public release.
-    const existingProducts: Product[] = await cmsListProducts()
+    const existingProducts = await cmsListProducts()
+    const expectedRevisions = new Map(existingProducts.map((product) => [product.id, product._cmsRevisionId]))
     console.log(`[SBIS Import] Источник чтения: Sites CMS (${existingProducts.length})`)
 
     console.log(`[SBIS Import] Существующих товаров: ${existingProducts.length}`)
@@ -723,11 +724,12 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
         } else {
           if (force) {
             // Обновляем существующий товар полностью
-            existingProducts[index] = productData
+            existingProducts[index] = { ...productData, _cmsRevisionId: existingProduct._cmsRevisionId }
             updatedProducts.push(productData)
           } else {
-            // Обновляем только цены и остатки (для услуг не обновляем stock/inStock)
+            // Обновляем название, цены и остатки (для услуг не обновляем stock/inStock)
             const updateData: Partial<Product> = {
+              name: productData.name,
               price: productData.price,
               priceUpdatedAt: productData.priceUpdatedAt,
               sbisId: productData.sbisId,
@@ -748,7 +750,8 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
             }
 
             const previous = existingProducts[index]
-            const unchanged = previous.price === updateData.price &&
+            const unchanged = previous.name === updateData.name &&
+              previous.price === updateData.price &&
               String(previous.sbisId ?? '') === String(updateData.sbisId ?? '') &&
               previous.sbisPriceListId === updateData.sbisPriceListId &&
               String(previous.sbisWarehouseId ?? '') === String(updateData.sbisWarehouseId ?? '') &&
@@ -765,7 +768,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
         }
       } else {
         // Создаем новый товар
-        existingProducts.push(productData)
+        existingProducts.push({ ...productData, _cmsRevisionId: '' })
         createdProducts.push(productData)
         if (createdProducts.length <= 10 || createdProducts.length % 10 === 0) {
           console.log(`[SBIS Import] Создан новый товар #${createdProducts.length}: ${productData.name} (ID: ${productId}, цена: ${productData.price}, категория: ${category})`)
@@ -791,7 +794,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     console.log(`[SBIS Import] - Обновлено существующих: ${updatedProducts.length}`)
     console.log(`[SBIS Import] - Пропущено без цены: ${skippedNoPrice}`)
 
-    const cmsResult = await cmsBulkUpsertProducts([...createdProducts, ...updatedProducts])
+    const cmsResult = await cmsBulkUpsertProducts([...createdProducts, ...updatedProducts], { expectedRevisions })
     console.log(
       `[SBIS Import] CMS upsert: created=${cmsResult.created} updated=${cmsResult.updated} unchanged=${cmsResult.unchanged}`,
     )

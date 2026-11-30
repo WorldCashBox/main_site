@@ -119,6 +119,9 @@ async function requestCmsJson<T>(
       typeof (parsed as { error?: { code?: string } }).error?.code === 'string'
         ? (parsed as { error: { code: string } }).error.code
         : `http_${response.status}`
+    if (code === 'revision_conflict') {
+      throw new Error('Товар изменился во время импорта. Запустите импорт снова.')
+    }
     throw new Error(`CMS catalog request failed: ${code}`)
   }
   return parsed as T
@@ -135,10 +138,12 @@ async function postCmsJson<T>(path: string, body: unknown): Promise<T> {
 type CmsProductEntry = {
   content_type: string
   entry_key: string
-  current_revision: { payload: Record<string, unknown> } | null
+  current_revision: { id: string; payload: Record<string, unknown> } | null
 }
 
-export async function cmsListProducts(): Promise<Product[]> {
+export type CmsProduct = Product & { _cmsRevisionId: string }
+
+export async function cmsListProducts(): Promise<CmsProduct[]> {
   const { siteKey } = requireCmsCatalogSyncConfig()
   const entries = await requestCmsJson<CmsProductEntry[]>(
     `/api/v1/sites/${siteKey}/products/sbis-sync-source`,
@@ -152,18 +157,19 @@ export async function cmsListProducts(): Promise<Product[]> {
       entry.content_type !== 'product' ||
       typeof productId !== 'string' ||
       entry.entry_key !== `product:${productId}` ||
+      typeof entry.current_revision?.id !== 'string' ||
       typeof payload.name !== 'string' ||
       typeof payload.category !== 'string'
     ) {
       throw new Error('CMS returned an invalid product entry')
     }
-    return payload as unknown as Product
+    return { ...payload, _cmsRevisionId: entry.current_revision.id } as unknown as CmsProduct
   })
 }
 
 export async function cmsBulkUpsertProducts(
   products: Product[],
-  options: { batchSize?: number } = {},
+  options: { batchSize?: number; expectedRevisions?: Map<string, string> } = {},
 ): Promise<CmsBulkUpsertResult> {
   const { siteKey } = requireCmsCatalogSyncConfig()
   const batchSize = options.batchSize ?? DEFAULT_BATCH
@@ -174,7 +180,10 @@ export async function cmsBulkUpsertProducts(
     revision_ids: [],
   }
   for (let i = 0; i < products.length; i += batchSize) {
-    const slice = products.slice(i, i + batchSize).map(productToCmsPayload)
+    const slice = products.slice(i, i + batchSize).map((product) => ({
+      ...productToCmsPayload(product),
+      ...(options.expectedRevisions ? { _expected_revision_id: options.expectedRevisions.get(product.id) ?? null } : {}),
+    }))
     const result = await postCmsJson<CmsBulkUpsertResult>(
       `/api/v1/sites/${siteKey}/products/bulk-upsert`,
       { items: slice },
