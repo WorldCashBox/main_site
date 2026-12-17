@@ -4,15 +4,18 @@ import RegionLandingView from '@/components/seo/RegionLandingView'
 import {
   buildRegionLanding,
   buildRegionLandingMetadata,
-  getAllRegionStaticParams,
+  getBuildRegionStaticParams,
 } from '@/lib/seo/regions/build-landing'
 
 type PageProps = {
   params: { city: string; intent: string }
 }
 
+/** Остальные city×intent из sitemap генерируются по запросу. */
+export const dynamicParams = true
+
 export function generateStaticParams() {
-  return getAllRegionStaticParams()
+  return getBuildRegionStaticParams()
 }
 
 export function generateMetadata({ params }: PageProps): Metadata {

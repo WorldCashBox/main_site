@@ -22,6 +22,7 @@ jobs:
       - name: Test and build
         env:
           NEXT_PUBLIC_USE_SABY_CRM: 'true'
+          NODE_OPTIONS: '--max-old-space-size=6144'
         run: |
           npm ci --no-audit --no-fund
           npm run test:cms-release

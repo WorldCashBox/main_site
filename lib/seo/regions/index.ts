@@ -11,6 +11,7 @@ export {
   buildRegionLandingMetadata,
   buildCityHubMetadata,
   getAllRegionStaticParams,
+  getBuildRegionStaticParams,
   getAllCityStaticParams,
   getAllRegionPaths,
   getAllCityHubPaths,

@@ -174,6 +174,7 @@ export function buildCityHub(citySlug: string): CityHub | null {
   }
 }
 
+/** Полная матрица city×intent — для sitemap и on-demand SSR. */
 export function getAllRegionStaticParams(): Array<{ city: string; intent: string }> {
   const params: Array<{ city: string; intent: string }> = []
   for (const city of SEO_CITIES) {
@@ -181,6 +182,45 @@ export function getAllRegionStaticParams(): Array<{ city: string; intent: string
       params.push({ city: city.slug, intent: intent.slug })
     }
   }
+  return params
+}
+
+/**
+ * Урезанный набор для pre-render на CI (меньше памяти/времени сборки).
+ * Остальные URL из sitemap отдаются on-demand (dynamicParams=true).
+ */
+const PRIORITY_INTENT_SLUGS = [
+  'kassovoe-oborudovanie',
+  'onlain-kassy',
+  'fiskalnye-registratory',
+  'pos-sistemy',
+  'tsd',
+  'datamobile',
+  'markirovka',
+  'ts-piot',
+  'ofd',
+  'registraciya-kassy',
+  'evotor',
+  'atol',
+  'avtomatizaciya-magazina',
+  'avtomatizaciya-kafe',
+] as const
+
+export function getBuildRegionStaticParams(): Array<{ city: string; intent: string }> {
+  const priorityIntents = new Set<string>(PRIORITY_INTENT_SLUGS)
+  const params: Array<{ city: string; intent: string }> = []
+
+  for (const city of SEO_CITIES) {
+    const intents =
+      city.priority === 'core'
+        ? SEO_INTENTS
+        : SEO_INTENTS.filter((intent) => priorityIntents.has(intent.slug))
+
+    for (const intent of intents) {
+      params.push({ city: city.slug, intent: intent.slug })
+    }
+  }
+
   return params
 }
 
