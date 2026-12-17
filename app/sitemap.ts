@@ -2,6 +2,10 @@ import type { MetadataRoute } from 'next'
 import { getArticlesServer } from '@/lib/articles-server'
 import { getProductsServer } from '@/lib/products-server'
 import { PAGE_SEO } from '@/lib/seo/pages'
+import {
+  getAllCityHubPaths,
+  getAllRegionPaths,
+} from '@/lib/seo/regions/build-landing'
 import { absoluteUrl } from '@/lib/site'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -13,6 +17,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: absoluteUrl('/'), lastModified: now, changeFrequency: 'weekly', priority: 1 },
+    {
+      url: absoluteUrl('/regions'),
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
     ...Object.values(PAGE_SEO)
       .filter((config) => {
         const robots = config.metadata.robots
@@ -40,6 +50,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
   ]
 
+  const cityHubRoutes: MetadataRoute.Sitemap = getAllCityHubPaths().map((path) => ({
+    url: absoluteUrl(path),
+    lastModified: now,
+    changeFrequency: 'weekly' as const,
+    priority: path.includes('vladivostok') || path.includes('primorskiy') ? 0.85 : 0.75,
+  }))
+
+  const regionLandingRoutes: MetadataRoute.Sitemap = getAllRegionPaths().map((path) => ({
+    url: absoluteUrl(path),
+    lastModified: now,
+    changeFrequency: 'weekly' as const,
+    priority: path.includes('/vladivostok/') ? 0.8 : 0.7,
+  }))
+
   const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
     url: absoluteUrl(`/products/${product.id}`),
     lastModified: product.priceUpdatedAt
@@ -59,7 +83,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   const seen = new Set<string>()
-  return [...staticRoutes, ...productRoutes, ...articleRoutes].filter((entry) => {
+  return [
+    ...staticRoutes,
+    ...cityHubRoutes,
+    ...regionLandingRoutes,
+    ...productRoutes,
+    ...articleRoutes,
+  ].filter((entry) => {
     if (seen.has(entry.url)) return false
     seen.add(entry.url)
     return true

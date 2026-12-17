@@ -1,8 +1,28 @@
 # SEO/GEO Changelog — WorldCashbox
 
-**Период:** P0–P3 (2026-06)  
+**Период:** P0–P3 (2026-06) + programmatic regions (2026-03-17)  
 **Канонический домен:** `https://worldcashbox.ru`  
 **Legacy:** `worldcashboxvl.ru` → 301 (nginx-конфиг готов)
+
+---
+
+## Programmatic SEO — регионы (2026-03-17)
+
+Масштабирование под сотни коммерческих запросов «услуга/товар + город»:
+
+- `/regions` — хаб по городам ДФО
+- `/regions/[city]` — хаб города (все интенты)
+- `/regions/[city]/[intent]` — посадочная страница
+
+**Данные:** `lib/seo/regions/cities.ts`, `intents.ts`, `build-landing.ts`  
+**Семантика:** `lib/seo/keywords-core.ts`  
+**Sitemap:** все city hubs + landings  
+**Охват:** ~16 городов × ~30 интентов ≈ 480+ лендингов + хабы
+
+Примеры URL:
+- `/regions/vladivostok/onlain-kassy`
+- `/regions/nakhodka/evotor`
+- `/regions/khabarovsk/markirovka`
 
 ---
 

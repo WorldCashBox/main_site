@@ -149,7 +149,7 @@ export function buildProductMetadata(product: Product): Metadata {
 export const rootMetadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://worldcashbox.ru'),
   title: {
-    default: 'Кассовое оборудование и POS-системы | WorldCashbox',
+    default: 'Кассовое оборудование и онлайн-кассы во Владивостоке | WorldCashbox',
     template: '%s | WorldCashbox',
   },
   description: SITE_DESCRIPTION,
@@ -163,13 +163,13 @@ export const rootMetadata: Metadata = {
     type: 'website',
     locale: 'ru_RU',
     siteName: SITE_NAME,
-    title: 'Кассовое оборудование и POS-системы | WorldCashbox',
+    title: 'Кассовое оборудование и онлайн-кассы во Владивостоке | WorldCashbox',
     description: SITE_DESCRIPTION,
     images: [{ url: absoluteUrl(DEFAULT_OG_IMAGE), alt: SITE_NAME }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Кассовое оборудование и POS-системы | WorldCashbox',
+    title: 'Кассовое оборудование и онлайн-кассы во Владивостоке | WorldCashbox',
     description: SITE_DESCRIPTION,
     images: [absoluteUrl(DEFAULT_OG_IMAGE)],
   },

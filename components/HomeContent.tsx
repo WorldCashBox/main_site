@@ -10,6 +10,7 @@ import TsPiotSection from '@/components/TsPiotSection'
 import BlogPreview from '@/components/blog/BlogPreview'
 import FaqSection from '@/components/seo/FaqSection'
 import PageSeoExtras from '@/components/seo/PageSeoExtras'
+import ReviewsBadges from '@/components/ReviewsBadges'
 import { HOME_FAQ } from '@/lib/seo/pages'
 import type { HeroCopy } from '@/lib/cms-hero'
 import type { PublicHeroModel } from '@/lib/cms-public'
@@ -33,13 +34,14 @@ export default function HomeContent({ products, categories, heroCopy }: Props) {
         <div className="order-2 md:order-4">
           <ProductsCatalog initialProducts={products} categories={categories} />
         </div>
-        <div className="order-5 md:order-5"><BusinessTypes /></div>
-        <div className="order-6 md:order-6"><Services /></div>
-        <div className="order-7 md:order-7"><TsPiotSection /></div>
-        <div className="order-8 md:order-8"><News /></div>
-        <div className="order-9 md:order-9"><Partners /></div>
-        <div className="order-10 md:order-10"><BlogPreview /></div>
-        <div className="order-11 md:order-11"><FaqSection items={HOME_FAQ} /></div>
+        <div className="order-5 md:order-5"><ReviewsBadges /></div>
+        <div className="order-6 md:order-6"><BusinessTypes /></div>
+        <div className="order-7 md:order-7"><Services /></div>
+        <div className="order-8 md:order-8"><TsPiotSection /></div>
+        <div className="order-9 md:order-9"><News /></div>
+        <div className="order-10 md:order-10"><Partners /></div>
+        <div className="order-11 md:order-11"><BlogPreview /></div>
+        <div className="order-12 md:order-12"><FaqSection items={HOME_FAQ} /></div>
       </div>
     </>
   )
