@@ -1,37 +1,34 @@
-'use client'
-
-import { useEffect, useId, useRef } from 'react'
-import { ExternalLink, Star } from 'lucide-react'
+import { Star } from 'lucide-react'
 
 const TWO_GIS_URL = 'https://2gis.ru/vladivostok/firm/70000001030029102'
+const TWO_GIS_REVIEW_URL = `${TWO_GIS_URL}/tab/reviews`
 const YANDEX_URL = 'https://yandex.ru/profile/-/CTEnm4~Y'
-
-/** Официальный виджет 2ГИС (branch 70000001030029102, theme light, size big) */
-const TWO_GIS_WIDGET_B64 =
-  'PGhlYWQ+PHNjcmlwdCB0eXBlPSJ0ZXh0L2phdmFzY3JpcHQiPgogICAgd2luZG93Ll9fc2l6ZV9fPSdiaWcnOwogICAgd2luZG93Ll9fdGhlbWVfXz0nbGlnaHQnOwogICAgd2luZG93Ll9fYnJhbmNoSWRfXz0nNzAwMDAwMDEwMzAwMjkxMDInCiAgICB3aW5kb3cuX19vcmdJZF9fPSc3MDAwMDAwMTAzMDAyOTEwMScKICAgPC9zY3JpcHQ+PHNjcmlwdCBjcm9zc29yaWdpbj0iYW5vbnltb3VzIiB0eXBlPSJtb2R1bGUiIHNyYz0iaHR0cHM6Ly9kaXNrLjJnaXMuY29tL3dpZGdldC1jb25zdHJ1Y3Rvci9hc3NldHMvaWZyYW1lLmpzIj48L3NjcmlwdD48bGluayByZWw9Im1vZHVsZXByZWxvYWQiIGNyb3Nzb3JpZ2luPSJhbm9ueW1vdXMiIGhyZWY9Imh0dHBzOi8vZGlzay4yZ2lzLmNvbS93aWRnZXQtY29uc3RydWN0b3IvYXNzZXRzL2RlZmF1bHRzLmpzIj48bGluayByZWw9InN0eWxlc2hlZXQiIGNyb3Nzb3JpZ2luPSJhbm9ueW1vdXMiIGhyZWY9Imh0dHBzOi8vZGlzay4yZ2lzLmNvbS93aWRnZXQtY29uc3RydWN0b3IvYXNzZXRzL2RlZmF1bHRzLmNzcyI+PC9oZWFkPjxib2R5PjxkaXYgaWQ9ImlmcmFtZSI+PC9kaXY+PC9ib2R5Pg=='
 
 const FEATURED_REVIEWS = [
   {
-    author: 'Наталья Антипова',
-    source: 'Яндекс Карты',
+    author: 'Елена П',
+    source: '2ГИС',
+    date: '1 декабря',
     rating: 5,
-    text: 'Отличная компания, много лет сотрудничаем, быстро, качественно.',
+    text: 'Обратились в компанию с запросом по кассе, все сделали быстро, профессионально. Рекомендую от души',
   },
   {
-    author: 'Алина Иванова',
-    source: 'Яндекс Карты',
+    author: 'Анастасия Новоселова',
+    source: '2ГИС',
+    date: '17 ноября',
     rating: 5,
-    text: 'Покупала смарт-терминал Эвотор 7.3 для новой точки. Помогли подобрать комплект без навязывания, сразу зарегистрировали кассу в налоговой. Менеджер всё показал — отличный сервис, всегда на связи.',
+    text: 'Осталась довольна работой ребят,всё предельно ясно объяснили,решили 🤝 Спасибо.',
   },
 ] as const
 
-function Stars({ count }: { count: number }) {
+function Stars({ count, size = 'md' }: { count: number; size?: 'sm' | 'md' }) {
+  const cls = size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'
   return (
     <span className="inline-flex gap-0.5 text-amber-400" aria-label={`${count} из 5`}>
       {Array.from({ length: 5 }, (_, i) => (
         <Star
           key={i}
-          className={`w-4 h-4 ${i < count ? 'fill-amber-400' : 'fill-transparent text-gray-300'}`}
+          className={`${cls} ${i < count ? 'fill-amber-400 text-amber-400' : 'fill-transparent text-gray-300'}`}
           aria-hidden
         />
       ))}
@@ -39,48 +36,27 @@ function Stars({ count }: { count: number }) {
   )
 }
 
-function TwoGisWidget() {
-  const reactId = useId().replace(/:/g, '')
-  const iframeId = `big_light_70000001030029102_${reactId}`
-  const mounted = useRef(false)
-
-  useEffect(() => {
-    if (mounted.current) return
-    mounted.current = true
-
-    const frame = document.getElementById(iframeId) as HTMLIFrameElement | null
-    const win = frame?.contentWindow
-    if (!win) return
-
-    try {
-      const html = decodeURIComponent(escape(atob(TWO_GIS_WIDGET_B64)))
-      win.document.open()
-      win.document.write(html)
-      win.document.close()
-    } catch (error) {
-      console.error('2GIS widget failed to mount', error)
-    }
-  }, [iframeId])
-
+function TwoGisLogo({ className = '' }: { className?: string }) {
   return (
-    <div className="w-full flex flex-col items-center">
-      <iframe
-        id={iframeId}
-        title="Отзывы WorldCashbox в 2ГИС"
-        className="rounded-2xl border border-gray-200 bg-white shadow-sm"
-        style={{ width: '100%', maxWidth: 528, height: 640, border: 0 }}
-        sandbox="allow-modals allow-forms allow-scripts allow-same-origin allow-popups allow-top-navigation-by-user-activation"
-      />
-      <a
-        href={TWO_GIS_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#2DBE60] hover:underline"
-      >
-        Открыть в 2ГИС
-        <ExternalLink className="w-3.5 h-3.5" aria-hidden />
-      </a>
-    </div>
+    <span
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2DBE60] text-white text-xs font-black tracking-tight ${className}`}
+      aria-hidden
+    >
+      2ГИС
+    </span>
+  )
+}
+
+function YandexPin({ className = '' }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#FC3F1D] text-white ${className}`}
+      aria-hidden
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden>
+        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" />
+      </svg>
+    </span>
   )
 }
 
@@ -88,56 +64,81 @@ export default function ReviewsBadges() {
   return (
     <section className="py-12 md:py-16 bg-white" aria-labelledby="reviews-badges-heading">
       <div className="container mx-auto px-4">
-        <div className="max-w-6xl mx-auto">
+        <div className="mx-auto max-w-3xl flex flex-col items-center">
           <h2 id="reviews-badges-heading" className="sr-only">
-            Отзывы о WorldCashbox в 2ГИС и Яндекс Картах
+            Отзывы о WorldCashbox
           </h2>
 
-          <div className="flex flex-col lg:flex-row items-start justify-center gap-8 lg:gap-10">
-            {/* Бейдж / виджет 2ГИС */}
-            <div className="w-full lg:w-[528px] flex justify-center mx-auto lg:mx-0">
-              <TwoGisWidget />
-            </div>
-
-            {/* Бейдж Яндекс + пара отзывов */}
-            <div className="w-full max-w-md mx-auto lg:mx-0 flex flex-col gap-4">
+          {/* Два компактных бейджа по центру */}
+          <div className="flex flex-col sm:flex-row items-stretch justify-center gap-3 w-full mb-8">
+            <div className="flex-1 rounded-xl bg-gray-100 px-4 py-3">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-xs text-gray-500">Оценка в 2ГИС</p>
+                <a
+                  href={TWO_GIS_REVIEW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-[#2DBE60] hover:underline"
+                >
+                  Оставить отзыв
+                </a>
+              </div>
               <a
-                href={YANDEX_URL}
+                href={TWO_GIS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-2xl border border-gray-200 bg-white px-5 py-5 shadow-sm hover:border-primary-300 hover:shadow-md transition"
+                className="flex items-center gap-3"
               >
-                <div className="flex items-center justify-between gap-3 mb-3">
-                  <span className="text-sm font-bold tracking-wide text-[#FC3F1D]">Яндекс Карты</span>
-                  <ExternalLink className="w-4 h-4 text-gray-400" aria-hidden />
-                </div>
-                <div className="flex items-center gap-3">
-                  <p className="text-3xl font-extrabold text-gray-900">4,0</p>
-                  <div>
-                    <Stars count={4} />
-                    <p className="text-sm text-gray-500 mt-1">36 оценок · 17 отзывов</p>
-                  </div>
-                </div>
-                <p className="text-sm text-primary-700 font-medium mt-3">Смотреть все отзывы →</p>
+                <TwoGisLogo />
+                <span className="text-2xl font-bold text-gray-900">4,9</span>
+                <Stars count={5} />
               </a>
-
-              {FEATURED_REVIEWS.map((review) => (
-                <article
-                  key={review.author}
-                  className="rounded-2xl border border-gray-100 bg-gradient-to-br from-gray-50 to-white p-5 shadow-sm text-left"
-                >
-                  <div className="flex items-center justify-between gap-3 mb-3">
-                    <div>
-                      <p className="font-semibold text-gray-900">{review.author}</p>
-                      <p className="text-xs text-gray-500">{review.source}</p>
-                    </div>
-                    <Stars count={review.rating} />
-                  </div>
-                  <p className="text-gray-700 leading-relaxed text-sm">«{review.text}»</p>
-                </article>
-              ))}
             </div>
+
+            <a
+              href={YANDEX_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 rounded-xl bg-gray-100 px-4 py-3 hover:bg-gray-50 transition"
+            >
+              <p className="text-xs text-gray-500 mb-2">Рейтинг организации в Яндексе</p>
+              <div className="flex items-center gap-3">
+                <YandexPin />
+                <span className="text-2xl font-bold text-gray-900">4,0</span>
+                <Stars count={4} />
+              </div>
+            </a>
           </div>
+
+          {/* Две карточки отзывов */}
+          <div className="grid md:grid-cols-2 gap-4 w-full mb-6">
+            {FEATURED_REVIEWS.map((review) => (
+              <article
+                key={review.author}
+                className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-4 text-left"
+              >
+                <div className="flex items-start justify-between gap-3 mb-2">
+                  <div>
+                    <p className="font-semibold text-gray-900">{review.author}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {review.source} · {review.date}
+                    </p>
+                  </div>
+                  <Stars count={review.rating} size="sm" />
+                </div>
+                <p className="text-sm text-gray-700 leading-relaxed">{review.text}</p>
+              </article>
+            ))}
+          </div>
+
+          <a
+            href={TWO_GIS_REVIEW_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-gray-600 hover:text-gray-900 underline underline-offset-2"
+          >
+            Все отзывы в 2ГИС
+          </a>
         </div>
       </div>
     </section>
