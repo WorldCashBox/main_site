@@ -50,14 +50,15 @@ jobs:
           echo "Disk before cleanup:"
           df -h / /var/www /tmp /root 2>/dev/null || df -h
           mkdir -p /root/backups
-          # Keep newest deploy backup only
-          mapfile -t b < <(ls -1dt /root/backups/worldcash-deploy-* 2>/dev/null || true)
-          if ((${#b[@]} > 1)); then printf '%s\n' "${b[@]:1}" | xargs -r rm -rf --; fi
-          # Drop leftover release dirs from failed deploys
+          # Drop ALL previous deploy backups — failed deploys leave multi-GB copies
+          rm -rf /root/backups/worldcash-deploy-* 2>/dev/null || true
+          # Staging + tmp leftovers from failed swaps (often the real disk hogs)
+          find /var/www -maxdepth 1 -mindepth 1 -type d -name '.worldcash-staging-*' -exec rm -rf {} +
           find /tmp -maxdepth 1 -mindepth 1 -type d -name 'worldcash-release-*' -exec rm -rf {} +
           rm -f /tmp/worldcash-release.tar.gz 2>/dev/null || true
-          # Apt/journal leftovers if present (best-effort)
-          journalctl --vacuum-size=80M >/dev/null 2>&1 || true
+          # Best-effort system leftovers
+          journalctl --vacuum-size=50M >/dev/null 2>&1 || true
+          npm cache clean --force >/dev/null 2>&1 || true
           echo "Disk after cleanup:"
           df -h / /var/www /tmp /root 2>/dev/null || df -h
           du -sh /root/backups /var/www/worldcashbox/.next /var/www/worldcashbox/node_modules 2>/dev/null || true
