@@ -4,12 +4,44 @@ sha=${1:?sha required}
 [[ $sha =~ ^[0-9a-f]{40}$ ]]
 release=/tmp/worldcash-release-$sha
 app=/var/www/worldcashbox
-backup=/root/backups/worldcash-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${sha:0:8}
+backup_root=/root/backups
+backup=$backup_root/worldcash-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${sha:0:8}
 exec 9>/run/lock/wcb-worldcash-deploy.lock
 flock -n 9 || exit 1
 umask 077
+mkdir -p -m 700 "$backup_root"
+
+# Free space before we duplicate .next/node_modules (peak disk use is high).
+# Keep only the newest previous backup; drop stale release dirs.
+mapfile -t old_backups < <(ls -1dt "$backup_root"/worldcash-deploy-* 2>/dev/null || true)
+if ((${#old_backups[@]} > 1)); then
+  printf '%s\n' "${old_backups[@]:1}" | xargs -r rm -rf --
+fi
+mapfile -t stale_releases < <(find /tmp -maxdepth 1 -mindepth 1 -type d -name 'worldcash-release-*' ! -name "worldcash-release-$sha" 2>/dev/null || true)
+if ((${#stale_releases[@]} > 0)); then
+  printf '%s\n' "${stale_releases[@]}" | xargs -r rm -rf --
+fi
+# Leftovers from failed swaps
+rm -rf -- /tmp/worldcash-failed-next /tmp/worldcash-failed-modules 2>/dev/null || true
+
+avail_kb=$(df -Pk "$app" | awk 'NR==2 {print $4}')
+# Need headroom for extract + module swap (~2.5 GiB minimum).
+if [[ -n "$avail_kb" ]] && (( avail_kb < 2500000 )); then
+  echo "Low disk on app volume: ${avail_kb}KB free — pruning all deploy backups" >&2
+  rm -rf -- "$backup_root"/worldcash-deploy-* 2>/dev/null || true
+  avail_kb=$(df -Pk "$app" | awk 'NR==2 {print $4}')
+fi
+if [[ -n "$avail_kb" ]] && (( avail_kb < 1500000 )); then
+  echo "Insufficient disk for deploy: ${avail_kb}KB free" >&2
+  df -h >&2 || true
+  du -sh "$backup_root" "$app/.next" "$app/node_modules" 2>/dev/null >&2 || true
+  du -sh /tmp/worldcash-release-* 2>/dev/null >&2 || true
+  exit 1
+fi
+
 mkdir -m 700 "$backup" "$release/new"
-cp -a "$app/.next" "$app/node_modules" "$app/package.json" "$app/package-lock.json" "$app/next.config.js" "$backup/"
+# Do not duplicate node_modules into backup (largest); rollback uses $release/old-modules.
+cp -a "$app/.next" "$app/package.json" "$app/package-lock.json" "$app/next.config.js" "$backup/"
 cp -a "$app/data" "$backup/data"
 cp -a "$app/public" "$backup/public"
 test -s "$backup/.next/BUILD_ID"
@@ -59,4 +91,9 @@ printf '%s\n' "$sha" > "$app/RELEASE_SHA"
 chown wcb-sites:wcb-sites "$app/RELEASE_SHA"
 trap - ERR
 rm -rf -- "$release"
+# After success keep only this backup.
+mapfile -t extra_backups < <(ls -1dt "$backup_root"/worldcash-deploy-* 2>/dev/null | tail -n +2 || true)
+if ((${#extra_backups[@]} > 0)); then
+  printf '%s\n' "${extra_backups[@]}" | xargs -r rm -rf --
+fi
 echo "Deployed $sha; backup: $backup"
