@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Send, CheckCircle } from 'lucide-react'
+import { checkOrder } from '@/lib/check-order'
+import { availability } from '@/lib/availability'
 import { Product } from '@/data/products'
 import { formatPhoneNumber, getPhoneDigits } from '@/lib/phoneMask'
 import { findCompanyByINN, validateINN, extractINN } from '@/lib/companySearch'
@@ -40,7 +42,8 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
       return cartItems.map(item => `${item.product.name} (${item.quantity} шт.)`).join(', ')
     }
     if (product) {
-      return product.name
+      const offer = availability(product)
+      return offer.orderable ? product.name : offer.action + ' — ' + product.name
     }
     if (assistantData?.selectedProducts) {
       return assistantData.selectedProducts.join(', ')
@@ -115,6 +118,8 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
     setIsSubmitting(true)
 
     try {
+      if (cartItems?.length) await checkOrder(cartItems)
+      else if (product && product.category !== 'services' && availability(product).orderable) await checkOrder([{ product, quantity: 1 }])
       // Формируем данные для отправки
       // Нормализуем телефон (убираем форматирование, оставляем только цифры)
       const phoneDigits = getPhoneDigits(formData.phone)
@@ -170,7 +175,7 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
       const orderId = `lead-${Date.now()}`
       if (cartItems && cartItems.length > 0) {
         trackPurchase(cartItems, orderId)
-      } else if (product) {
+      } else if (product && availability(product).orderable) {
         trackPurchase([{ product, quantity: 1 }], orderId)
       }
       // lead_form — только с сервера (/api/saby/lead), чтобы не терять заявки
@@ -219,7 +224,7 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
           <div className="sticky top-0 bg-white border-b p-6 flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-bold text-gray-900">
-                {isSuccess ? 'Заявка отправлена!' : isSimpleForm ? 'Написать нам' : cartItems && cartItems.length > 0 ? 'Заявка на товары из корзины' : assistantData ? 'Консультация менеджера' : 'Оставить заявку'}
+                {isSuccess ? 'Заявка отправлена!' : isSimpleForm ? 'Написать нам' : cartItems && cartItems.length > 0 ? 'Заявка на товары из корзины' : assistantData ? 'Консультация менеджера' : product && !availability(product).orderable ? availability(product).action : 'Оставить заявку'}
               </h2>
               {cartItems && cartItems.length > 0 && !isSuccess && (
                 <p className="text-sm text-gray-500 mt-1">В корзине {cartItems.length} {cartItems.length === 1 ? 'товар' : cartItems.length < 5 ? 'товара' : 'товаров'}</p>
@@ -300,6 +305,7 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
                 <div className="bg-primary-50 border border-primary-200 rounded-lg p-4">
                   <p className="text-sm text-gray-600 mb-1">Выбранный товар:</p>
                   <p className="font-semibold text-primary-700">{product.name}</p>
+                  <p>{availability(product).label}</p>
                 </div>
               )}
 

@@ -54,8 +54,12 @@ export const maxDuration = 1800 // Увеличиваем таймаут до 30
  * }
  */
 
-export async function GET() {
-  return NextResponse.json(await readImportStatus())
+export async function GET(request: NextRequest) {
+  const isAdmin = await isAdminAuthenticated()
+  if (!authorizeSiteSbisRequest(request.headers.get('authorization'), isAdmin)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  return NextResponse.json(await readImportStatus(), { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
 export async function POST(request: NextRequest) {
@@ -800,8 +804,8 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     )
     
     console.log(`[SBIS Import] Импорт завершен:`)
-    console.log(`[SBIS Import] - Создано товаров: ${createdProducts.length}`)
-    console.log(`[SBIS Import] - Обновлено товаров: ${updatedProducts.length}`)
+    console.log(`[SBIS Import] - Создано товаров: ${cmsResult.created}`)
+    console.log(`[SBIS Import] - Обновлено товаров: ${cmsResult.updated}`)
     
     // Статистика по категориям
     const categoryStats: Record<string, number> = {}
@@ -812,9 +816,10 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
     const stats = {
       total: allProducts.length,
       unique: deduplicatedProducts.length,
-      created: createdProducts.length,
-      updated: updatedProducts.length,
-      skipped: skippedNoPrice,
+      created: cmsResult.created,
+      updated: cmsResult.updated,
+      skipped: skippedNoPrice + cmsResult.skipped.length,
+      cmsSkipped: cmsResult.skipped,
       skippedNoPrice: skippedNoPrice,
       ambiguous: skippedProducts,
       skippedByAllowlist,
@@ -834,7 +839,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       status: 'done',
       phase: 'done',
       percent: 100,
-      message: `Готово: создано ${createdProducts.length}, обновлено ${updatedProducts.length}, пропущено из-за неоднозначности ${skippedProducts.length}. Данные сохранены в CMS; для публикации нужен новый catalog-релиз.`,
+      message: `Готово: создано ${cmsResult.created}, обновлено ${cmsResult.updated}, пропущено из-за неоднозначности ${skippedProducts.length}. Пропущено архивных или повторных кодов — ${cmsResult.skipped.length}. Для публикации нужен новый релиз каталога.`,
       finishedAt: new Date().toISOString(),
       stats,
       error: undefined,
@@ -846,7 +851,7 @@ async function handleImport(body: { priceListId?: number; warehouseName?: string
       status: 'error',
       phase: 'error',
       percent: 100,
-      message: 'Ошибка импорта. CMS revisions не опубликованы автоматически.',
+      message: 'Импорт прерван. Предыдущие пакеты могли сохраниться в CMS.',
       finishedAt: new Date().toISOString(),
       error: error instanceof Error ? error.message : 'Неизвестная ошибка',
     })

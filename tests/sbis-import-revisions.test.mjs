@@ -27,3 +27,27 @@ test('import sends the revision read for each existing product and null for new 
     delete process.env.CMS_SBIS_SYNC_SECRET
   }
 })
+
+test('duplicate keys across batches are excluded before any write, archive skips are reported', async () => {
+  process.env.CMS_CATALOG_SYNC_URL = 'https://cms.invalid'
+  process.env.CMS_SBIS_SYNC_SECRET = 'x'.repeat(32)
+  const originalFetch = globalThis.fetch
+  const sent = []
+  globalThis.fetch = async (_, init) => {
+    sent.push(...JSON.parse(init.body).items.map(p => p.id))
+    return Response.json({ skipped: [{id: 'b', reason: 'archived'}] })
+  }
+  try {
+    const result = await cmsBulkUpsertProducts(['a','b','a'].map(id => ({id, name: id})), {batchSize: 1})
+    assert.deepEqual(sent, ['b'])
+    assert.deepEqual(result.skipped.map(item => item.reason), ['duplicate','archived'])
+    globalThis.fetch = async () => Response.json({
+      error: {code: 'revision_conflict', details: {products: [{id: 'abc-7'}]}}
+    }, {status: 409})
+    await assert.rejects(cmsBulkUpsertProducts([{id: 'abc-7'}]), /abc-7/)
+  } finally {
+    globalThis.fetch = originalFetch
+    delete process.env.CMS_CATALOG_SYNC_URL
+    delete process.env.CMS_SBIS_SYNC_SECRET
+  }
+})

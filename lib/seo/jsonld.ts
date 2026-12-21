@@ -1,3 +1,4 @@
+import { availability as offerState } from '../availability.ts'
 import { Product } from '@/data/products'
 import type { Category } from '@/lib/categories-types'
 import { absoluteUrl, COMPANY, SAME_AS_LINKS, SITE_NAME, SITE_URL } from '@/lib/site'
@@ -66,10 +67,7 @@ export function buildOrganizationJsonLd() {
 
 export function buildProductJsonLd(product: Product) {
   const image = product.image || product.images?.[0]
-  const availability =
-    product.inStock === false
-      ? 'https://schema.org/OutOfStock'
-      : 'https://schema.org/InStock'
+  const availability = offerState(product).schema
 
   return {
     '@context': 'https://schema.org',

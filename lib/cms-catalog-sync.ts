@@ -5,6 +5,7 @@ const SITE_KEY = 'worldcashbox'
 const DEFAULT_BATCH = 100
 
 export type CmsBulkUpsertResult = {
+  skipped: { id: string; reason: string }[]
   created: number
   updated: number
   unchanged: number
@@ -120,7 +121,8 @@ async function requestCmsJson<T>(
         ? (parsed as { error: { code: string } }).error.code
         : `http_${response.status}`
     if (code === 'revision_conflict') {
-      throw new Error('Товар изменился во время импорта. Запустите импорт снова.')
+      const id = (parsed as {error?: {details?: {products?: {id?: string}[]}}}).error?.details?.products?.[0]?.id
+      throw new Error(`Товар${id ? ' «' + id + '»' : ''} изменился во время импорта. Проверьте карточку и повторите импорт.`)
     }
     throw new Error(`CMS catalog request failed: ${code}`)
   }
@@ -175,12 +177,22 @@ export async function cmsBulkUpsertProducts(
   const batchSize = options.batchSize ?? DEFAULT_BATCH
   const totals: CmsBulkUpsertResult = {
     created: 0,
+    skipped: [],
     updated: 0,
     unchanged: 0,
     revision_ids: [],
   }
-  for (let i = 0; i < products.length; i += batchSize) {
-    const slice = products.slice(i, i + batchSize).map((product) => ({
+  // Check the whole job before the first write, including collisions across batches.
+  const seen = new Set<string>()
+  const repeated = new Set<string>()
+  for (const product of products) {
+    if (seen.has(product.id)) repeated.add(product.id)
+    seen.add(product.id)
+  }
+  const unique = products.filter(product => !repeated.has(product.id))
+  for (const id of Array.from(repeated)) totals.skipped.push({ id, reason: 'duplicate' })
+  for (let i = 0; i < unique.length; i += batchSize) {
+    const slice = unique.slice(i, i + batchSize).map((product) => ({
       ...productToCmsPayload(product),
       ...(options.expectedRevisions ? { _expected_revision_id: options.expectedRevisions.get(product.id) ?? null } : {}),
     }))
@@ -188,6 +200,7 @@ export async function cmsBulkUpsertProducts(
       `/api/v1/sites/${siteKey}/products/bulk-upsert`,
       { items: slice },
     )
+    if (Array.isArray(result.skipped)) totals.skipped.push(...result.skipped)
     totals.created += result.created || 0
     totals.updated += result.updated || 0
     totals.unchanged += result.unchanged || 0

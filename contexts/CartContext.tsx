@@ -8,6 +8,7 @@ import {
   useCallback,
   ReactNode,
 } from 'react'
+import { availability } from '@/lib/availability'
 import { Product } from '@/data/products'
 import { trackAddToCart, trackRemoveFromCart, trackCartOpen } from '@/lib/yandex-metrika'
 
@@ -70,6 +71,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, hydrated])
 
   const addToCart = useCallback((product: Product, quantity: number = 1, onAdd?: (message: string) => void) => {
+    if (!availability(product).orderable) return
     setItems((prevItems) => {
       const existingItem = prevItems.find((item) => item.product.id === product.id)
 

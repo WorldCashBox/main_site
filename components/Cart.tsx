@@ -1,5 +1,6 @@
 'use client'
 
+import { checkOrder } from '@/lib/check-order'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, ShoppingCart, Plus, Minus, Trash2 } from 'lucide-react'
@@ -14,9 +15,19 @@ export default function Cart() {
   const [showOrderForm, setShowOrderForm] = useState(false)
   const [orderItems, setOrderItems] = useState<CartItem[]>([])
 
-  const handleOrder = () => {
+  const [checking, setChecking] = useState(false)
+  const [notice, setNotice] = useState('')
+  const handleOrder = async () => {
+    setChecking(true)
+    setNotice('')
+    try {
+      await checkOrder(items)
+    } catch (error) {
+      setNotice((error as Error).message || 'Не удалось проверить наличие. Попробуйте ещё раз.')
+      return
+    } finally { setChecking(false) }
     trackOrderStart(items)
-    setOrderItems(items.map((item) => ({ ...item, product: { ...item.product } })))
+    setOrderItems(items.map(item => ({ ...item, product: { ...item.product } })))
     setShowOrderForm(true)
     closeCart()
   }
@@ -137,6 +148,7 @@ export default function Cart() {
                       {totalPrice.toLocaleString('ru-RU')} ₽
                     </span>
                   </div>
+                  {notice && <p role="alert" className="text-sm text-red-700">{notice}</p>}
                   <div className="flex gap-3">
                     <button
                       onClick={clearCart}
@@ -145,6 +157,7 @@ export default function Cart() {
                       Очистить
                     </button>
                     <button
+                      disabled={checking}
                       onClick={handleOrder}
                       className="flex-[1.4] min-h-12 bg-gradient-to-r from-primary-600 to-primary-500 text-white px-4 sm:px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition"
                     >

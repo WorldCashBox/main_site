@@ -1,5 +1,6 @@
 'use client'
 
+import { availability } from '@/lib/availability'
 import { useMemo, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
@@ -46,6 +47,7 @@ export default function ProductPageClient({
 }: ProductPageClientProps) {
   const router = useRouter()
   const [selected, setSelected] = useState(product)
+  const offer = availability(selected)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [showForm, setShowForm] = useState(false)
   const [showAllVariants, setShowAllVariants] = useState(false)
@@ -291,30 +293,12 @@ export default function ProductPageClient({
                 </div>
               )}
 
-              {selected.category !== 'services' && selected.inStock !== undefined && (
-                <div className="flex items-center space-x-4">
-                  <div
-                    className={`px-4 py-2 rounded-xl font-semibold text-lg ${
-                      selected.inStock
-                        ? 'bg-primary-50 text-primary-800 border-2 border-primary-200'
-                        : 'bg-gray-100 text-gray-700 border-2 border-gray-200'
-                    }`}
-                  >
-                    {selected.inStock ? (
-                      <span className="flex items-center space-x-2">
-                        <Check className="w-5 h-5" />
-                        <span>
-                          {selected.stock !== undefined && selected.stock > 0
-                            ? `В наличии: ${selected.stock} шт.`
-                            : 'В наличии'}
-                        </span>
-                      </span>
-                    ) : (
-                      <span>Под заказ</span>
-                    )}
+              {offer.label && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="rounded-xl bg-gray-100 px-4 py-2 font-semibold text-gray-800 break-words">
+                    {offer.label}
                   </div>
-
-                  {selected.stockUpdatedAt && (
+                  {selected.sbisId == null && selected.stockUpdatedAt && (
                     <span className="text-sm text-gray-500">
                       Обновлено:{' '}
                       {new Date(selected.stockUpdatedAt).toLocaleDateString('ru-RU', {
@@ -414,10 +398,10 @@ export default function ProductPageClient({
                 onClick={handleOrder}
                 className="flex-1 bg-gradient-to-r from-primary-600 to-primary-500 text-white py-4 rounded-xl font-bold text-lg hover:shadow-xl transition-all flex items-center justify-center space-x-2"
               >
-                <span>Заказать</span>
+                <span>{offer.action}</span>
                 <Star className="w-5 h-5" />
               </motion.button>
-              <motion.button
+              {offer.orderable && <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleAddToCart}
@@ -425,7 +409,7 @@ export default function ProductPageClient({
               >
                 <ShoppingCart className="w-5 h-5" />
                 <span>В корзину</span>
-              </motion.button>
+              </motion.button>}
             </div>
           </motion.div>
         </div>

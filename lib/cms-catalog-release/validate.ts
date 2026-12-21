@@ -276,6 +276,7 @@ function validateProductPayload(payload: unknown, expectedId: string): MediaRef[
     'sbisId',
     'sbisPriceListId',
     'priceUpdatedAt',
+    'sales',
     'stock',
     'inStock',
     'stockUpdatedAt',
@@ -288,6 +289,16 @@ function validateProductPayload(payload: unknown, expectedId: string): MediaRef[
   }
   if (record.price !== undefined && (typeof record.price !== 'number' || record.price < 0)) {
     throw new ReleaseRejected(422, 'invalid_payload')
+  }
+  if (record.sales !== undefined) {
+    const sales = record.sales as Record<string, unknown>
+    if (!sales || typeof sales !== 'object' || Array.isArray(sales) ||
+        Object.keys(sales).some(k => !['leadTime', 'showQuantity', 'backorder'].includes(k)) ||
+        (sales.leadTime !== undefined && (typeof sales.leadTime !== 'string' || sales.leadTime.length > 80)) ||
+        (sales.showQuantity !== undefined && typeof sales.showQuantity !== 'boolean') ||
+        (sales.backorder !== undefined && typeof sales.backorder !== 'boolean')) {
+      throw new ReleaseRejected(422, 'invalid_payload')
+    }
   }
   if (record.stock !== undefined && (typeof record.stock !== 'number' || record.stock < 0)) {
     throw new ReleaseRejected(422, 'invalid_payload')

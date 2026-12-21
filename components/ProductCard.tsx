@@ -1,5 +1,6 @@
 'use client'
 
+import { availability } from '@/lib/availability'
 import { motion } from 'framer-motion'
 import { ShoppingCart, Sparkles, ArrowRight, RotateCw } from 'lucide-react'
 import Link from 'next/link'
@@ -71,6 +72,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
   const [imageError, setImageError] = useState(false)
   const [imageLoaded, setImageLoaded] = useState(false)
   const imageContainerRef = useRef<HTMLDivElement>(null)
+  const offer = availability(product)
   const { addToCart } = useCart()
   const { showToast } = useToast()
 
@@ -258,23 +260,6 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
               новое
             </span>
           )}
-          {product.inStock !== undefined && (
-            <span
-              className={`px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-lg ${
-                product.inStock ? 'bg-primary-600' : 'bg-primary-800'
-              }`}
-            >
-              {product.inStock ? (
-                product.stock !== undefined && product.stock > 0 ? (
-                  `В наличии (${product.stock})`
-                ) : (
-                  'В наличии'
-                )
-              ) : (
-                'Под заказ'
-              )}
-            </span>
-          )}
         </div>
 
         {/* Декоративные элементы */}
@@ -326,23 +311,9 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
             </motion.div>
           )}
           {/* Индикатор наличия товара (не показываем для услуг) */}
-          {product.category !== 'services' && product.inStock !== undefined && (
-            <div className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-              product.inStock 
-                ? 'bg-primary-50 text-primary-800 border border-primary-200' 
-                : 'bg-gray-100 text-gray-700 border border-gray-200'
-            }`}>
-              {product.inStock ? (
-                product.stock !== undefined && product.stock > 0 ? (
-                  `В наличии (${product.stock})`
-                ) : (
-                  'В наличии'
-                )
-              ) : (
-                'Под заказ'
-              )}
-            </div>
-          )}
+          {offer.label && <span className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 break-words">
+            {offer.label}
+          </span>}
         </div>
 
         {variantCount > 1 && (
@@ -378,11 +349,12 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
               whileTap={{ scale: 0.98 }}
               className="flex-1 bg-gradient-to-r from-primary-600 to-primary-500 text-white py-2.5 rounded-xl font-bold hover:from-primary-700 hover:to-primary-600 transition-all duration-300 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl group/btn text-sm"
             >
-              <span>Заказать</span>
+              <span>{offer.action}</span>
               <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
             </motion.button>
           )}
-          <motion.button
+          {!onSelect && !offer.orderable && <span className="font-semibold text-primary-700">{offer.action} →</span>}
+          {offer.orderable && <motion.button
             onClick={handleAddToCart}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
@@ -391,7 +363,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
           >
             <ShoppingCart className="w-4 h-4 group-hover/btn:rotate-12 transition-transform" />
             {!onSelect && <span>В корзину</span>}
-          </motion.button>
+          </motion.button>}
         </div>
       </div>
 

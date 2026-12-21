@@ -21,6 +21,7 @@ export interface Product {
   sbisId?: string | number // ID товара в СБИС (артикул или идентификатор)
   sbisPriceListId?: number // ID прайс-листа в СБИС
   priceUpdatedAt?: string // Дата последнего обновления цены из СБИС
+  sales?: { backorder?: boolean; leadTime?: string; showQuantity?: boolean }
   stock?: number // Количество товара на складе
   inStock?: boolean // Наличие товара (true если stock > 0)
   stockUpdatedAt?: string // Дата последнего обновления остатков из СБИС

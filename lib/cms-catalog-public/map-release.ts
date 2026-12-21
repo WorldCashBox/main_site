@@ -133,6 +133,7 @@ function mapProduct(
   if (typeof payload.priceUpdatedAt === 'string') {
     product.priceUpdatedAt = payload.priceUpdatedAt
   }
+  if (payload.sales) product.sales = payload.sales as Product['sales']
   if (typeof payload.stock === 'number') product.stock = payload.stock
   if (typeof payload.inStock === 'boolean') product.inStock = payload.inStock
   if (typeof payload.stockUpdatedAt === 'string') {

@@ -224,3 +224,16 @@ test('optional showcase accepts separate shelves and rejects duplicate pins', ()
   taxonomy.payload_checksum = checksum(taxonomy.payload)
   assert.throws(() => validateCatalogReleaseEnvelope(finalizeEnvelope(envelope)))
 })
+
+test('sales policy passes through a validated catalog and rejects invalid flags', async () => {
+  const { mapCatalogReleaseToPublicModel } = await import('../lib/cms-catalog-public/map-release.ts')
+  const envelope = sampleCatalogEnvelope()
+  const payload = envelope.entries[1].payload
+  payload.sales = {backorder: false, showQuantity: true, leadTime: '3 дня'}
+  envelope.entries[1].payload_checksum = checksum(payload)
+  const checked = validateCatalogReleaseEnvelope(finalizeEnvelope(envelope))
+  assert.deepEqual(mapCatalogReleaseToPublicModel(checked).products[0].sales, payload.sales)
+  payload.sales.backorder = 'false'
+  envelope.entries[1].payload_checksum = checksum(payload)
+  assert.throws(() => validateCatalogReleaseEnvelope(finalizeEnvelope(envelope)))
+})
