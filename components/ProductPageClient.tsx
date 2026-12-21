@@ -21,6 +21,7 @@ import { useToast } from '@/contexts/ToastContext'
 import RequestForm from '@/components/RequestForm'
 import { trackProductDetail } from '@/lib/yandex-metrika'
 import { variantDisplayTitle } from '@/lib/product-variants'
+import ProductImage from '@/components/ProductImage'
 
 const categoryIcons: Record<string, string> = {
   equipment: '',
@@ -150,10 +151,11 @@ export default function ProductPageClient({
           >
             <div className="relative aspect-square bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
               {currentImage ? (
-                <img
+                <ProductImage
                   src={currentImage}
                   alt={selected.name}
                   className="w-full h-full object-contain p-4"
+                  loading="eager"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-9xl opacity-20">
@@ -178,7 +180,7 @@ export default function ProductPageClient({
                           : 'border-gray-200 hover:border-primary-300 hover:scale-105'
                       }`}
                     >
-                      <img
+                      <ProductImage
                         src={img}
                         alt={`${selected.name} - вид ${index + 1}`}
                         className="w-full h-full object-cover"

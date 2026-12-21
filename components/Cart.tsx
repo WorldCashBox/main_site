@@ -6,6 +6,7 @@ import { X, ShoppingCart, Plus, Minus, Trash2 } from 'lucide-react'
 import { useCart, CartItem } from '@/contexts/CartContext'
 import RequestForm from './RequestForm'
 import { trackOrderStart } from '@/lib/yandex-metrika'
+import ProductImage from '@/components/ProductImage'
 
 export default function Cart() {
   const { items, removeFromCart, updateQuantity, totalItems, totalPrice, isOpen, closeCart, clearCart } =
@@ -67,12 +68,12 @@ export default function Cart() {
                         className="flex flex-col gap-3 p-3 sm:p-4 bg-gray-50 rounded-xl sm:flex-row sm:items-center sm:space-x-4 sm:gap-0"
                       >
                         <div className="flex items-start gap-3 min-w-0 sm:contents">
-                          <div className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-primary-100 to-primary-200 rounded-lg flex items-center justify-center overflow-hidden">
+                          <div className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-lg flex items-center justify-center overflow-hidden">
                             {item.product.image ? (
-                              <img
+                              <ProductImage
                                 src={item.product.image}
                                 alt={item.product.name}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-contain"
                               />
                             ) : (
                               <ShoppingCart className="w-8 h-8 text-primary-600" />

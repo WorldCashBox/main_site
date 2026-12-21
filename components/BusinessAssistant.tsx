@@ -6,6 +6,7 @@ import { X, Sparkles, CheckCircle, ArrowRight, ShoppingCart, Settings, Code, Shi
 import { businessSolutions } from '@/data/businessSolutions'
 import { Product } from '@/data/products'
 import RequestForm from './RequestForm'
+import ProductImage from '@/components/ProductImage'
 import { useAssistant } from '@/contexts/AssistantContext'
 import { faqData, findAnswer, quickQuestions, getContextualQuestions, FAQ } from '@/data/faq'
 import { formatPhoneNumber, getPhoneDigits } from '@/lib/phoneMask'
@@ -954,13 +955,13 @@ export default function BusinessAssistant() {
                               >
                                 <div className="flex w-full">
                                   {/* Изображение */}
-                                  <div className="w-32 h-32 flex-shrink-0 bg-gradient-to-br from-primary-100 to-primary-200 relative overflow-hidden rounded-l-xl" style={{ overflow: 'hidden' }}>
+                                  <div className="w-32 h-32 flex-shrink-0 bg-white relative overflow-hidden rounded-l-xl" style={{ overflow: 'hidden' }}>
                                     {product.image ? (
-                                      <img
+                                      <ProductImage
                                         src={product.image}
                                         alt={product.name}
-                                        className="w-full h-full object-cover"
-                                        style={{ objectFit: 'cover', display: 'block', maxWidth: '100%', height: 'auto' }}
+                                        className="w-full h-full object-contain"
+                                        style={{ objectFit: 'contain', display: 'block', maxWidth: '100%', height: 'auto' }}
                                       />
                                     ) : (
                                       <div className="w-full h-full flex items-center justify-center text-4xl">

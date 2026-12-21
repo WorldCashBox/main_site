@@ -9,6 +9,7 @@ import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { CatalogProduct } from '@/lib/product-variants'
 import { isNewProduct } from '@/lib/product-new'
+import ProductImage from '@/components/ProductImage'
 
 interface ProductCardProps {
   product: Product | CatalogProduct
@@ -173,7 +174,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
       <div 
         ref={imageContainerRef}
         onMouseMove={handleMouseMove}
-        className={`relative aspect-[4/3] bg-gradient-to-br ${categoryGradients[product.category]} flex items-center justify-center overflow-hidden`}
+        className={`relative aspect-[4/3] ${hasImage ? 'bg-white' : `bg-gradient-to-br ${categoryGradients[product.category]}`} flex items-center justify-center overflow-hidden`}
       >
         {hasImage && currentImage && !imageError ? (
           <motion.div
@@ -184,7 +185,7 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
             }}
             className="w-full h-full relative"
           >
-            <img
+            <ProductImage
               src={currentImage}
               alt={product.name}
               className="w-full h-full object-contain pointer-events-none select-none"
@@ -197,17 +198,13 @@ export default function ProductCard({ product, onSelect, addToCartMode = false }
                 maxHeight: '100%',
                 userSelect: 'none',
                 backgroundColor: 'transparent'
-              } as React.CSSProperties}
-              onError={(e) => {
-                // Если изображение не загрузилось, логируем ошибку и показываем fallback
+              }}
+              onError={() => {
                 console.warn('❌ Изображение не загрузилось:', currentImage, 'для товара:', product.name)
                 setImageError(true)
                 setImageLoaded(false)
-                const target = e.target as HTMLImageElement
-                target.style.display = 'none'
               }}
               onLoad={() => {
-                // Изображение успешно загружено
                 setImageLoaded(true)
                 setImageError(false)
               }}
