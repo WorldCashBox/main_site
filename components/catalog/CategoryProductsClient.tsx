@@ -12,7 +12,6 @@ import { Product } from '@/data/products'
 import { CatalogPageConfig } from '@/lib/catalog-pages'
 import { getGeoDefinition } from '@/lib/seo/geo-definitions'
 import { collapseProductsForCatalog } from '@/lib/product-variants'
-import { sortNewProductsFirst } from '@/lib/product-new'
 
 type CategoryProductsClientProps = {
   config: CatalogPageConfig
@@ -36,7 +35,7 @@ export default function CategoryProductsClient({
     )
   })
 
-  const catalogProducts = sortNewProductsFirst(collapseProductsForCatalog(filteredProducts))
+  const catalogProducts = collapseProductsForCatalog(filteredProducts, 'categoryRank')
 
   const geo = config.geoRouteKey ? getGeoDefinition(config.geoRouteKey) : undefined
 

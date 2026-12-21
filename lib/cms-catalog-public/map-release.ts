@@ -167,10 +167,22 @@ export function mapCatalogReleaseToPublicModel(
 
   const index = assetIndex(envelope.assets)
   const categories = mapTaxonomy(taxonomy.payload as Record<string, unknown>)
+  const showcase = (taxonomy.payload as {
+    showcase?: { home: string[]; categories: Record<string, string[]> }
+  }).showcase
   const products = rest
     .filter((entry) => entry.content_type === 'product')
     .map((entry) => mapProduct(entry.payload as Record<string, unknown>, index))
-    .sort((a, b) => a.id.localeCompare(b.id))
+
+  if (showcase) {
+    for (const product of products) {
+      const home = showcase.home.indexOf(product.id)
+      const list = showcase.categories[product.category]
+      const category = Array.isArray(list) ? list.indexOf(product.id) : -1
+      if (home >= 0) product.homeRank = home
+      if (category >= 0) product.categoryRank = category
+    }
+  }
 
   return {
     release_id: envelope.release_id,

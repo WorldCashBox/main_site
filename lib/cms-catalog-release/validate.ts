@@ -197,8 +197,22 @@ function validateCategory(value: unknown): void {
 }
 
 function validateTaxonomyPayload(payload: unknown): MediaRef[] {
-  if (!exactKeys(payload, ['categories']) || !Array.isArray(payload.categories)) {
+  if ((!exactKeys(payload, ['categories']) && !exactKeys(payload, ['categories', 'showcase'])) ||
+      !Array.isArray(payload.categories)) {
     throw new ReleaseRejected(422, 'invalid_payload')
+  }
+  if ('showcase' in payload) {
+    const shelf = payload.showcase
+    const validList = (value: unknown, limit: number) =>
+      Array.isArray(value) && value.length <= limit && new Set(value).size === value.length &&
+      value.every(id => typeof id === 'string' && id.length <= 128 && PRODUCT_ID_RE.test(id))
+    if (!exactKeys(shelf, ['home', 'categories']) || !validList(shelf.home, 8) ||
+        !shelf.categories || typeof shelf.categories !== 'object' || Array.isArray(shelf.categories) ||
+        Object.keys(shelf.categories).length > 50 ||
+        Object.entries(shelf.categories).some(([id, ids]) =>
+          !/^[a-z0-9_]{1,64}$/.test(id) || !validList(ids, 30))) {
+      throw new ReleaseRejected(422, 'invalid_payload')
+    }
   }
   if (payload.categories.length < 1 || payload.categories.length > 50) {
     throw new ReleaseRejected(422, 'invalid_payload')
