@@ -14,8 +14,12 @@ export default async function Home() {
     getCategoriesServer(),
   ])
   const source = await resolvePublicRenderSource()
-  const heroCopy =
-    source.kind === 'cms' ? source.model.hero : DEFAULT_HERO_COPY
+  const cmsHero = source.kind === 'cms' ? source.model.hero : null
+  const cmsMentionsGeo =
+    !!cmsHero &&
+    `${cmsHero.title_line_1} ${cmsHero.title_line_2} ${cmsHero.lead}`.toLowerCase().includes('владивосток') &&
+    `${cmsHero.title_line_1} ${cmsHero.title_line_2} ${cmsHero.lead}`.toLowerCase().includes('эвотор')
+  const heroCopy = cmsHero && cmsMentionsGeo ? cmsHero : DEFAULT_HERO_COPY
   return (
     <HomeContent products={products} categories={categories} heroCopy={heroCopy} />
   )

@@ -4,7 +4,7 @@ export const SITE_URL =
 export const SITE_NAME = 'WorldCashbox'
 
 export const SITE_DESCRIPTION =
-  'Кассовое оборудование и POS-системы во Владивостоке и ДФО: онлайн-кассы, ТСД, маркировка, ОФД. Официальный партнёр АТОЛ, Эвотор, POSCenter, DataMobile — подбор и настройка под ключ.'
+  'Эвотор и онлайн-кассы во Владивостоке и ДФО: смарт-терминалы, ТСД, маркировка, ОФД. Официальный партнёр АТОЛ, Эвотор, POSCenter, DataMobile — подбор и настройка под ключ.'
 
 export const COMPANY = {
   name: 'WorldCashbox',

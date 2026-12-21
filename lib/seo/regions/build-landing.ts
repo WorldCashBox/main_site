@@ -67,9 +67,15 @@ export function buildRegionLanding(citySlug: string, intentSlug: string): Region
   if (!city || !intent) return null
 
   const path = regionLandingPath(city.slug, intent.slug)
-  const title = `${intent.titlePhrase} ${city.inLocative}`
+  const title =
+    intent.slug === 'evotor'
+      ? `Купить кассу Эвотор ${city.inLocative}`
+      : `${intent.titlePhrase} ${city.inLocative}`
   const description = fill(intent.descriptionTemplate, city, intent)
-  const h1 = `${intent.h1} ${city.inLocative}`
+  const h1 =
+    intent.slug === 'evotor'
+      ? `Купить кассу Эвотор ${city.inLocative}`
+      : `${intent.h1} ${city.inLocative}`
   const lead = fill(
     `WorldCashbox помогает бизнесу ${city.genitive}: ${intent.name} — подбор, поставка, регистрация и настройка под ключ. Офис во Владивостоке, поставки и поддержка по ${city.region} и Дальнему Востоку.`,
     city,
@@ -101,7 +107,8 @@ export function buildRegionLanding(citySlug: string, intentSlug: string): Region
       { name: intent.h1, path },
     ],
     keywords: intent.keywords.map((kw) => `${kw} ${city.name}`),
-    relatedPath: intent.relatedPath,
+    relatedPath:
+      intent.slug === 'evotor' ? `/kassy-evotor/${city.slug}` : intent.relatedPath,
     relatedLabel: intent.relatedLabel,
   }
 }
@@ -137,12 +144,12 @@ export function buildCityHub(citySlug: string): CityHub | null {
   return {
     city,
     path,
-    title: `Кассовое оборудование ${city.inLocative}`,
+    title: `Эвотор и кассовое оборудование ${city.inLocative}`,
     description: fill(
-      'Кассы, POS, ТСД и автоматизация бизнеса {inLocative}. WorldCashbox — официальный партнёр АТОЛ, Эвотор, POSCenter и DataMobile. Доставка и настройка по {region}.',
+      'Кассы Эвотор, онлайн-кассы, POS, ТСД и автоматизация бизнеса {inLocative}. WorldCashbox — официальный партнёр АТОЛ, Эвотор, POSCenter и DataMobile. Доставка и настройка по {region}.',
       city
     ),
-    h1: `Кассовое оборудование и автоматизация ${city.inLocative}`,
+    h1: `Эвотор и кассовое оборудование ${city.inLocative}`,
     lead: fill(
       'Подбираем и настраиваем онлайн-кассы, POS-системы, ТСД и ПО для розницы, общепита и складов {inLocative}. Регистрация в ФНС, ОФД, маркировка «Честный знак» и поддержка.',
       city
@@ -204,6 +211,10 @@ const PRIORITY_INTENT_SLUGS = [
   'atol',
   'avtomatizaciya-magazina',
   'avtomatizaciya-kafe',
+  'smart-terminal',
+  'zamena-fn',
+  'tehpodderzhka-kass',
+  'kassa-dlya-ip',
 ] as const
 
 export function getBuildRegionStaticParams(): Array<{ city: string; intent: string }> {
@@ -217,6 +228,7 @@ export function getBuildRegionStaticParams(): Array<{ city: string; intent: stri
         : SEO_INTENTS.filter((intent) => priorityIntents.has(intent.slug))
 
     for (const intent of intents) {
+      if (intent.slug === 'evotor') continue
       params.push({ city: city.slug, intent: intent.slug })
     }
   }
@@ -229,9 +241,9 @@ export function getAllCityStaticParams(): Array<{ city: string }> {
 }
 
 export function getAllRegionPaths(): string[] {
-  return getAllRegionStaticParams().map(
-    ({ city, intent }) => regionLandingPath(city, intent)
-  )
+  return getAllRegionStaticParams()
+    .filter(({ intent }) => intent !== 'evotor')
+    .map(({ city, intent }) => regionLandingPath(city, intent))
 }
 
 export function getAllCityHubPaths(): string[] {

@@ -35,6 +35,10 @@ export default function Footer() {
               <li><Link href="/business/services" className="hover:text-white transition">Услуги</Link></li>
               <li><Link href="/business/retail" className="hover:text-white transition">Розничная торговля</Link></li>
               <li><Link href="/catalog" className="hover:text-white transition">Каталог</Link></li>
+              <li><Link href="/kassy-evotor" className="hover:text-white transition">Кассы Эвотор</Link></li>
+              <li><Link href="/kassy-evotor/vladivostok" className="hover:text-white transition">Эвотор во Владивостоке</Link></li>
+              <li><Link href="/kupit/kassu-evotor" className="hover:text-white transition">Купить кассу Эвотор</Link></li>
+              <li><Link href="/regions" className="hover:text-white transition">Города ДФО</Link></li>
             </ul>
           </div>
 

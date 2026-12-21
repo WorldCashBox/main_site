@@ -6,6 +6,7 @@ export type EquipmentSubcategory = {
 /** Единый список подкатегорий оборудования для меню, каталога и карточек. */
 export const EQUIPMENT_SUBCATEGORIES: EquipmentSubcategory[] = [
   { name: 'Онлайн-кассы', href: '/catalog/onlainkassy' },
+  { name: 'Кассы Эвотор', href: '/kassy-evotor' },
   { name: 'Фискальные регистраторы', href: '/catalog/fiscalnyeregistratory' },
   { name: 'Сканеры штрих-кода', href: '/catalog/skaneryshtrikhkoda' },
   { name: 'Принтеры этикеток и чеков', href: '/catalog/printerchekov' },

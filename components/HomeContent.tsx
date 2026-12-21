@@ -11,6 +11,7 @@ import BlogPreview from '@/components/blog/BlogPreview'
 import FaqSection from '@/components/seo/FaqSection'
 import PageSeoExtras from '@/components/seo/PageSeoExtras'
 import ReviewsBadges from '@/components/ReviewsBadges'
+import HomeGeoBand from '@/components/HomeGeoBand'
 import { HOME_FAQ } from '@/lib/seo/pages'
 import type { HeroCopy } from '@/lib/cms-hero'
 import type { PublicHeroModel } from '@/lib/cms-public'
@@ -29,6 +30,7 @@ export default function HomeContent({ products, categories, heroCopy }: Props) {
       <div className="min-h-screen flex flex-col">
         {/* Mobile order: Hero → Catalog → Advantages → Business → Gallery → rest */}
         <div className="order-1 md:order-1"><Hero copy={heroCopy} /></div>
+        <div className="order-1 md:order-1"><HomeGeoBand /></div>
         <div className="order-3 md:order-2"><HeroGallery /></div>
         <div className="order-4 md:order-3"><Advantages /></div>
         <div className="order-2 md:order-4">

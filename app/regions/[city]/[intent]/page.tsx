@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import RegionLandingView from '@/components/seo/RegionLandingView'
 import {
   buildRegionLanding,
@@ -23,6 +23,9 @@ export function generateMetadata({ params }: PageProps): Metadata {
 }
 
 export default function RegionIntentPage({ params }: PageProps) {
+  if (params.intent === 'evotor') {
+    redirect(`/kassy-evotor/${params.city}`)
+  }
   const landing = buildRegionLanding(params.city, params.intent)
   if (!landing) notFound()
   return <RegionLandingView landing={landing} />

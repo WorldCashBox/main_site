@@ -1,16 +1,16 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import SeoOnlyContent from '@/components/seo/SeoOnlyContent'
+import FaqSection from '@/components/seo/FaqSection'
+import PageSeoExtras from '@/components/seo/PageSeoExtras'
 import { buildPageMetadata } from '@/lib/seo/metadata'
 import { SEO_CITIES } from '@/lib/seo/regions/cities'
-import { cityHubPath, countProgrammaticPages } from '@/lib/seo/regions/build-landing'
-import { SEO_INTENTS } from '@/lib/seo/regions/intents'
+import { cityHubPath } from '@/lib/seo/regions/build-landing'
 import { COMPANY } from '@/lib/site'
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Кассовое оборудование в городах ДФО',
+  title: 'Эвотор и кассовое оборудование в городах ДФО',
   description:
-    'Онлайн-кассы, POS, ТСД и автоматизация бизнеса во Владивостоке, Приморье и городах Дальнего Востока. WorldCashbox — подбор, доставка и настройка под ключ.',
+    'Кассы Эвотор, онлайн-кассы, POS и ТСД во Владивостоке, Приморье и городах Дальнего Востока. WorldCashbox — подбор, доставка и настройка под ключ.',
   path: '/regions',
 })
 
@@ -19,59 +19,58 @@ const breadcrumbs = [
   { name: 'Регионы', path: '/regions' },
 ]
 
+const faq = [
+  {
+    question: 'В каких городах работает WorldCashbox?',
+    answer:
+      'Офис во Владивостоке. Поставляем кассы Эвотор и другое оборудование по Приморскому краю и Дальнему Востоку.',
+  },
+  {
+    question: 'Где купить Эвотор во Владивостоке?',
+    answer: `В офисе WorldCashbox: ${COMPANY.streetAddress}, ${COMPANY.addressLocality}. Телефон ${COMPANY.phone}.`,
+  },
+]
+
 export default function RegionsIndexPage() {
-  const stats = countProgrammaticPages()
-  const relatedLinks = SEO_CITIES.map((city) => ({
-    name: `Кассовое оборудование — ${city.name}`,
-    path: cityHubPath(city.slug),
-  }))
-
-  const benefits = [
-    `Города: ${SEO_CITIES.map((c) => c.name).join(', ')}.`,
-    `Направления: ${SEO_INTENTS.map((i) => i.h1).join(', ')}.`,
-    `Всего посадочных страниц: ${stats.landings}.`,
-  ]
-
   return (
-    <div className="min-h-screen pt-20">
-      <SeoOnlyContent
-        path="/regions"
-        h1="Кассовое оборудование в городах ДФО"
-        description={String(metadata.description || '')}
-        lead={`WorldCashbox поставляет и настраивает онлайн-кассы, POS-системы, ТСД и ПО для бизнеса Владивостока, Приморского края и Дальнего Востока. Офис: ${COMPANY.streetAddress}, ${COMPANY.addressLocality}.`}
-        benefits={benefits}
-        breadcrumbs={breadcrumbs}
-        relatedLinks={relatedLinks}
-        keywords={[
-          'кассовое оборудование ДФО',
-          'онлайн касса Владивосток',
-          'кассы Приморский край',
-        ]}
-      />
-
-      <section className="relative py-16 md:py-24 bg-gradient-to-br from-slate-900 via-primary-900 to-primary-800 text-white">
+    <div className="min-h-screen pt-20 bg-gradient-to-br from-white via-primary-50/15 to-slate-50">
+      <PageSeoExtras faq={faq} breadcrumbs={breadcrumbs} />
+      <section className="relative py-14 md:py-20 bg-gradient-to-br from-slate-900 via-primary-900 to-primary-800 text-white">
         <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" aria-hidden />
-        <div className="container mx-auto px-4 relative z-10 max-w-3xl text-center">
-          <h1 className="text-3xl md:text-4xl font-extrabold mb-4">Оставить заявку</h1>
-          <p className="text-slate-200 mb-8 leading-relaxed">
-            Подберём кассовое оборудование и настроим под ключ. Свяжитесь с менеджером WorldCashbox.
+        <div className="container mx-auto px-4 relative z-10 max-w-4xl text-center">
+          <h1 className="text-3xl md:text-5xl font-extrabold mb-5">
+            Эвотор и кассы в городах Дальнего Востока
+          </h1>
+          <p className="text-lg text-slate-200 leading-relaxed">
+            WorldCashbox поставляет онлайн-кассы Эвотор, POS и ТСД. Офис: {COMPANY.streetAddress},{' '}
+            {COMPANY.addressLocality}. Выберите город — откроются страницы по запросам «Эвотор»,
+            «онлайн-касса» и другим задачам точки.
           </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link
-              href="/contacts"
-              className="inline-flex items-center justify-center rounded-xl bg-white text-primary-800 px-6 py-3.5 font-bold hover:bg-primary-50 transition"
-            >
-              Контакты
-            </Link>
-            <Link
-              href="/catalog"
-              className="inline-flex items-center justify-center rounded-xl border border-white/30 text-white px-6 py-3.5 font-semibold hover:bg-white/10 transition"
-            >
-              Каталог
-            </Link>
-          </div>
         </div>
       </section>
+
+      <section className="container mx-auto px-4 py-12 max-w-5xl">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {SEO_CITIES.map((city) => (
+            <div
+              key={city.slug}
+              className="rounded-xl border border-gray-200 bg-white px-4 py-4"
+            >
+              <p className="font-semibold text-gray-900">{city.name}</p>
+              <p className="text-sm text-gray-500 mb-3">{city.region}</p>
+              <div className="flex flex-col gap-1 text-sm">
+                <Link href={`/kassy-evotor/${city.slug}`} className="text-primary-700 hover:underline">
+                  Купить кассу Эвотор {city.inLocative}
+                </Link>
+                <Link href={cityHubPath(city.slug)} className="text-gray-600 hover:text-primary-700">
+                  Кассовое оборудование {city.inLocative}
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <FaqSection items={faq} />
     </div>
   )
 }

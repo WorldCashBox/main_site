@@ -2,6 +2,9 @@ import type { MetadataRoute } from 'next'
 import { getArticlesServer } from '@/lib/articles-server'
 import { getProductsServer } from '@/lib/products-server'
 import { PAGE_SEO } from '@/lib/seo/pages'
+import { getAllEvotorModelPaths } from '@/lib/seo/evotor-models'
+import { getAllKassyEvotorPaths } from '@/lib/seo/kassy-evotor'
+import { getAllKupitPaths } from '@/lib/seo/kupit'
 import {
   getAllCityHubPaths,
   getAllRegionPaths,
@@ -19,6 +22,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl('/'), lastModified: now, changeFrequency: 'weekly', priority: 1 },
     {
       url: absoluteUrl('/regions'),
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    {
+      url: absoluteUrl('/kassy-evotor'),
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.95,
+    },
+    {
+      url: absoluteUrl('/kupit'),
       lastModified: now,
       changeFrequency: 'weekly',
       priority: 0.9,
@@ -49,6 +64,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }
       }),
   ]
+
+  const kassyEvotorRoutes: MetadataRoute.Sitemap = getAllKassyEvotorPaths()
+    .filter((path) => path !== '/kassy-evotor')
+    .map((path) => ({
+      url: absoluteUrl(path),
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: path.endsWith('/vladivostok') ? 0.95 : 0.85,
+    }))
+
+  const kupitRoutes: MetadataRoute.Sitemap = getAllKupitPaths()
+    .filter((path) => path !== '/kupit')
+    .map((path) => ({
+      url: absoluteUrl(path),
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: path.includes('kassu-evotor') || path.includes('onlajn-kassu') ? 0.9 : 0.8,
+    }))
+
+  const evotorModelRoutes: MetadataRoute.Sitemap = getAllEvotorModelPaths().map((path) => ({
+    url: absoluteUrl(path),
+    lastModified: now,
+    changeFrequency: 'weekly' as const,
+    priority: 0.85,
+  }))
 
   const cityHubRoutes: MetadataRoute.Sitemap = getAllCityHubPaths().map((path) => ({
     url: absoluteUrl(path),
@@ -85,6 +125,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const seen = new Set<string>()
   return [
     ...staticRoutes,
+    ...kassyEvotorRoutes,
+    ...kupitRoutes,
+    ...evotorModelRoutes,
     ...cityHubRoutes,
     ...regionLandingRoutes,
     ...productRoutes,

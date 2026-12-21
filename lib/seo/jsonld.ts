@@ -31,7 +31,20 @@ export function buildOrganizationJsonLd() {
         telephone: COMPANY.phoneTel,
         email: COMPANY.email,
         image: absoluteUrl('/icon.png'),
+        description:
+          'Купить Эвотор и онлайн-кассы во Владивостоке: поставка, регистрация ККТ, ОФД, маркировка и техподдержка.',
         priceRange: '₽₽',
+        areaServed: [
+          { '@type': 'City', name: 'Владивосток' },
+          { '@type': 'AdministrativeArea', name: 'Приморский край' },
+          { '@type': 'AdministrativeArea', name: 'Дальний Восток' },
+        ],
+        openingHoursSpecification: {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+          opens: '09:00',
+          closes: '18:00',
+        },
         address: {
           '@type': 'PostalAddress',
           streetAddress: COMPANY.streetAddress,
