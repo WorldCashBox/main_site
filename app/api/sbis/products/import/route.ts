@@ -54,8 +54,12 @@ export const maxDuration = 1800 // Увеличиваем таймаут до 30
  * }
  */
 
-export async function GET() {
-  return NextResponse.json(await readImportStatus())
+export async function GET(request: NextRequest) {
+  const isAdmin = await isAdminAuthenticated()
+  if (!authorizeSiteSbisRequest(request.headers.get('authorization'), isAdmin)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  return NextResponse.json(await readImportStatus(), { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
 export async function POST(request: NextRequest) {
