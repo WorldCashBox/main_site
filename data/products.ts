@@ -1,4 +1,6 @@
 export interface Product {
+  homeRank?: number
+  categoryRank?: number
   id: string
   name: string
   category: string

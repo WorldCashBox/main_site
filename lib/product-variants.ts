@@ -1,4 +1,4 @@
-import { Product } from '@/data/products'
+import type { Product } from '@/data/products'
 
 /** Карточка каталога: один представитель группы + мета для «от» / счётчика */
 export type CatalogProduct = Product & {
@@ -84,7 +84,11 @@ function minPrice(products: Product[]): number | undefined {
  * Схлопывает группы модификаций: в каталоге одна карточка на variantGroupId.
  * Товары без группы остаются как есть.
  */
-export function collapseProductsForCatalog(products: Product[]): CatalogProduct[] {
+export function collapseProductsForCatalog(
+  products: Product[], rank?: 'homeRank' | 'categoryRank',
+): CatalogProduct[] {
+  // Stable sort leaves unpinned products in the release order.
+  if (rank) products = [...products].sort((a, b) => (a[rank] ?? 100) - (b[rank] ?? 100))
   const seenGroups = new Set<string>()
   const result: CatalogProduct[] = []
 
@@ -98,7 +102,7 @@ export function collapseProductsForCatalog(products: Product[]): CatalogProduct[
     seenGroups.add(groupId)
 
     const siblings = getVariantSiblings(products, product)
-    const representative = pickDefaultVariant(siblings) || product
+    const representative = rank && product[rank] != null ? product : pickDefaultVariant(siblings) || product
     const lowest = minPrice(siblings)
     const showFrom =
       siblings.length > 1 &&

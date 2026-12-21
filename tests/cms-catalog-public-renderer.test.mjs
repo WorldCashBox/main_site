@@ -1,3 +1,4 @@
+import { collapseProductsForCatalog } from '../lib/product-variants.ts'
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -155,6 +156,35 @@ test('mapCatalogReleaseToPublicModel maps taxonomy, products and gallery urls', 
   assert.deepEqual(model.products[0].images, [
     'https://media.example.test/variants/sku/lg.webp',
   ])
+})
+
+test('catalog preserves manual CMS order across product IDs', () => {
+  const envelope = sampleCatalogEnvelope()
+  const first = structuredClone(envelope.entries[1])
+  first.entry_key = 'product:sku-9'
+  first.payload.id = 'sku-9'
+  envelope.entries.splice(1, 0, first)
+  const model = mapCatalogReleaseToPublicModel(envelope)
+  assert.deepEqual(model.products.map(product => product.id), ['sku-9', 'sku-1'])
+})
+
+test('home and category pins are independent and preserve unpinned order', () => {
+  const envelope = sampleCatalogEnvelope()
+  const entries = envelope.entries
+  for (const id of ['sku-2', 'sku-3']) {
+    const item = structuredClone(entries[1])
+    item.entry_key = 'product:' + id
+    item.payload.id = id
+    entries.push(item)
+  }
+  entries[0].payload.showcase = {
+    home: ['missing', 'sku-3'], categories: { equipment: ['sku-2'] },
+  }
+  const { products } = mapCatalogReleaseToPublicModel(envelope)
+  const ids = rank => collapseProductsForCatalog(products, rank).map(p => p.id)
+  assert.deepEqual(ids('homeRank'), ['sku-3', 'sku-1', 'sku-2'])
+  assert.deepEqual(ids('categoryRank'), ['sku-2', 'sku-1', 'sku-3'])
+  assert.deepEqual(ids(), ['sku-1', 'sku-2', 'sku-3'])
 })
 
 test('empty gallery maps without image fields', () => {

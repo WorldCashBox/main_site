@@ -10,7 +10,7 @@ import ProductCard from './ProductCard'
 import RequestForm from './RequestForm'
 import EquipmentSubcategoryGrid from '@/components/catalog/EquipmentSubcategoryGrid'
 import { collapseProductsForCatalog } from '@/lib/product-variants'
-import { isNewProduct, sortNewProductsFirst } from '@/lib/product-new'
+import { isNewProduct } from '@/lib/product-new'
 
 interface ProductsCatalogProps {
   showAll?: boolean
@@ -87,7 +87,7 @@ export default function ProductsCatalog({
     return matchesCategory && matchesSearch && matchesNew
   })
 
-  const catalogProducts = sortNewProductsFirst(collapseProductsForCatalog(filteredProducts))
+  const catalogProducts = collapseProductsForCatalog(filteredProducts, selectedCategory !== 'all' ? 'categoryRank' : showAll ? undefined : 'homeRank')
 
   // Товары для отображения - показываем все сразу
   const displayedProducts = showAll 

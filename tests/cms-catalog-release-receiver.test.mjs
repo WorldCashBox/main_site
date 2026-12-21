@@ -213,3 +213,14 @@ test('rejects content HMAC secret reuse at receive time', async () => {
     )
   })
 })
+
+test('optional showcase accepts separate shelves and rejects duplicate pins', () => {
+  const envelope = sampleCatalogEnvelope()
+  const taxonomy = envelope.entries[0]
+  taxonomy.payload.showcase = { home: ['sku-1'], categories: { equipment: ['sku-1'] } }
+  taxonomy.payload_checksum = checksum(taxonomy.payload)
+  validateCatalogReleaseEnvelope(finalizeEnvelope(envelope))
+  taxonomy.payload.showcase.home.push('sku-1')
+  taxonomy.payload_checksum = checksum(taxonomy.payload)
+  assert.throws(() => validateCatalogReleaseEnvelope(finalizeEnvelope(envelope)))
+})
