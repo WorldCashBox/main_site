@@ -125,6 +125,9 @@ export default function RequestForm({ product, cartItems, onClose, businessType,
       const phoneDigits = getPhoneDigits(formData.phone)
       const submitData = {
         ...formData,
+        consent: privacyAccepted,
+        pageSeconds: Math.floor(performance.now() / 1000),
+        sourcePage: window.location.pathname,
         phone: phoneDigits, // Отправляем только цифры
         // Если это упрощенная форма, убеждаемся что есть сообщение
         message: isSimpleForm && !formData.message.trim() ? 'Заявка без указания сообщения' : formData.message,

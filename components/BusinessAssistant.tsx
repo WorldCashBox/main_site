@@ -33,6 +33,27 @@ export default function BusinessAssistant() {
   const [selectedOptions, setSelectedOptions] = useState<SelectedOptions>({ needs: [] })
   const [recommendedProducts, setRecommendedProducts] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
+  const [bot, setBot] = useState<{ name: string; welcome: string; history_enabled: boolean } | null>(null)
+  const botName = bot?.name || 'Ассистент-менеджер'
+  const welcome = bot?.welcome || 'Здравствуйте! Я ваш персональный менеджер. Чем могу помочь? Задайте любой вопрос, и я с радостью отвечу!'
+  useEffect(() => {
+    if (!isOpen) return
+    const controller = new AbortController()
+    fetch('/api/assistant/sites', { cache: 'no-store', signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(profile => { if (!controller.signal.aborted) setBot(profile) })
+      .catch(() => { if (!controller.signal.aborted) setBot(null) })
+    return () => controller.abort()
+  }, [isOpen])
+
+  function recordAnswer(message: string, answer: string) {
+    if (!bot?.history_enabled) return
+    void fetch('/api/assistant/sites', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: message.slice(0, 500), answer }), keepalive: true,
+    }).catch(() => {})
+  }
+
   const [qaMessages, setQaMessages] = useState<Array<{ role: 'user' | 'assistant', content: string, faq?: FAQ }>>([])
   const [qaInput, setQaInput] = useState('')
   const [isSearchingCompany, setIsSearchingCompany] = useState(false)
@@ -316,6 +337,7 @@ export default function BusinessAssistant() {
       
       // Если есть контекстный ответ, используем его
       if (contextualResponse) {
+        recordAnswer(userMessage, contextualResponse)
         setQaMessages(prev => [...prev, { 
           role: 'assistant', 
           content: contextualResponse
@@ -344,6 +366,7 @@ export default function BusinessAssistant() {
           answer += '.'
         }
         
+        recordAnswer(userMessage, answer)
         setQaMessages(prev => [...prev, { 
           role: 'assistant', 
           content: answer,
@@ -423,6 +446,7 @@ export default function BusinessAssistant() {
           }
         }
         
+        recordAnswer(userMessage, smartResponse)
         setQaMessages(prev => [...prev, { 
           role: 'assistant', 
           content: smartResponse
@@ -459,6 +483,7 @@ export default function BusinessAssistant() {
           answer += '.'
         }
         
+        recordAnswer(userMessage, answer)
         setQaMessages(prev => [...prev, { 
           role: 'assistant', 
           content: answer,
@@ -471,6 +496,7 @@ export default function BusinessAssistant() {
         ]
         const randomResponse = managerResponses[Math.floor(Math.random() * managerResponses.length)]
         
+        recordAnswer(userMessage, randomResponse)
         setQaMessages(prev => [...prev, { 
           role: 'assistant', 
           content: randomResponse
@@ -621,7 +647,7 @@ export default function BusinessAssistant() {
                   <Sparkles className="w-6 h-6" />
                 </motion.div>
                 <div className="min-w-0 flex-1">
-                  <span className="font-bold text-xl block truncate">Ассистент-менеджер</span>
+                  <span className="font-bold text-xl block truncate">{botName}</span>
                   <span className="text-xs text-white/80 truncate">Первичная консультация и подбор</span>
                 </div>
               </div>
@@ -632,7 +658,7 @@ export default function BusinessAssistant() {
                       setCurrentStep('qa')
                       setQaMessages([{
                         role: 'assistant',
-                        content: 'Здравствуйте! Я ваш персональный менеджер. Чем могу помочь? Задайте любой вопрос, и я с радостью отвечу!'
+                        content: welcome
                       }])
                     }}
                     className="hover:bg-white/20 rounded-full p-2 transition text-sm"
@@ -681,10 +707,10 @@ export default function BusinessAssistant() {
                       👨‍💼
                     </motion.div>
                     <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                      Я ваш персональный менеджер
+                      {bot?.name || 'Я ваш персональный менеджер'}
                     </h3>
                     <p className="text-gray-600 mb-6">
-                      Помогу подобрать оптимальное решение для вашего бизнеса. Ответьте на несколько вопросов, и я подготовлю персональное предложение.
+                      {bot?.welcome || 'Помогу подобрать оптимальное решение для вашего бизнеса. Ответьте на несколько вопросов, и я подготовлю персональное предложение.'}
                     </p>
                     <div className="space-y-3 overflow-hidden">
                       <motion.button
@@ -702,7 +728,7 @@ export default function BusinessAssistant() {
                           setCurrentStep('qa')
                           setQaMessages([{
                             role: 'assistant',
-                            content: 'Здравствуйте! Я ваш персональный менеджер. Чем могу помочь? Задайте любой вопрос, и я с радостью отвечу!'
+                            content: welcome
                           }])
                         }}
                         className="w-full border-2 border-primary-500 text-primary-600 py-3 rounded-xl font-bold text-base hover:bg-primary-50 transition-all"
@@ -728,7 +754,7 @@ export default function BusinessAssistant() {
                       <span className="text-2xl">👋</span>
                       <h3 className="text-xl font-bold text-gray-900">Шаг 1 из 4</h3>
                     </div>
-                    <p className="text-gray-600 mb-2 font-medium">Привет! Меня зовут Ассистент-менеджер.</p>
+                    <p className="text-gray-600 mb-2 font-medium">Привет! Меня зовут {botName}.</p>
                     <p className="text-gray-600 mb-6">Для начала мне нужно понять, в какой сфере работает ваш бизнес?</p>
                     <div className="space-y-3">
                       {businessTypes.map((type) => (

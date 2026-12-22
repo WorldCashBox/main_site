@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { conversation, record } from '@/lib/sites'
 import { createSabyLead } from '@/lib/saby'
 import { trackLeadFormServer } from '@/lib/metrika-measurement'
 import { isMailConfigured, sendLeadEmail } from '@/lib/contact-mail'
@@ -30,12 +31,29 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const saveLead = async (crmOk: boolean, emailOk?: boolean) => {
+      if (data.consent !== true) return
+      const field = (value: unknown) => typeof value === 'string' ? value.trim().slice(0, 500) : ''
+      const productName = field(data.product)
+      return record('leads', {
+        name: field(data.name), phone: field(data.phone).slice(0, 50), email: field(data.email),
+        city: field(data.city), formType: productName ? 'product' : 'request', consent: true,
+        productName: productName || undefined, serviceTopic: field(data.businessType) || undefined,
+        comment: [field(data.company), typeof data.message === 'string' && data.message].filter(Boolean).join('\n').slice(0, 5000),
+        sourcePage: field(data.sourcePage).split(/[?#]/)[0],
+        pageSeconds: Number.isSafeInteger(data.pageSeconds) && data.pageSeconds >= 0 && data.pageSeconds <= 604800
+          ? data.pageSeconds : undefined,
+        conversationId: conversation(), crmOk, emailOk,
+      })
+    }
+
     const SABY_LOGIN = process.env.SABY_LOGIN
     const SABY_PASSWORD = process.env.SABY_PASSWORD
     const SABY_THEME_NAME = process.env.SABY_THEME_NAME
     const SABY_REGULAMENT_ID = process.env.SABY_REGULAMENT_ID
 
     if (!SABY_LOGIN || !SABY_PASSWORD || (!SABY_THEME_NAME && !SABY_REGULAMENT_ID)) {
+      await saveLead(false)
       console.error('Saby CRM не настроен: нет SABY_LOGIN/PASSWORD или регламента/темы')
       return NextResponse.json(
         {
@@ -46,8 +64,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    let delivered = false
     try {
       const result = await createSabyLead(data)
+      delivered = true
       const d = result?.d ?? result
       const leadId = d?.['@Документ'] || d?.ИдентификаторДокумента
 
@@ -63,6 +83,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      await saveLead(true, isMailConfigured() ? mailSent : undefined)
       const metrika = await trackLeadFormServer({
         clientId: data.metrikaClientId || cookieMetrikaUid(request),
         pageUrl: data.pageUrl || request.headers.get('referer'),
@@ -83,6 +104,7 @@ export async function POST(request: NextRequest) {
         mailSent,
       })
     } catch (sabyError: any) {
+      if (!delivered) await saveLead(false)
       console.error('Ошибка создания сделки в Saby CRM:', sabyError)
       return NextResponse.json(
         {
