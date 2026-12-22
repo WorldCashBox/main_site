@@ -1,5 +1,4 @@
 import { ReleaseConfigError, ReleaseRejected } from '../cms-release/errors.ts'
-import { resolveTargetReleaseId } from '../cms-release/pin.ts'
 import {
   prepareStorageRoot,
   readActivePointer,
@@ -34,7 +33,8 @@ export async function readPinnedPublicSnapshot(
   if (active === null) {
     throw new ReleaseRejected(503, 'deployment_corrupt')
   }
-  const releaseId = resolveTargetReleaseId(input.releaseId, active.release_id)
+  // Homepage and promotions follow the release CMS just delivered.
+  const releaseId = active.release_id
 
   if (
     cache &&

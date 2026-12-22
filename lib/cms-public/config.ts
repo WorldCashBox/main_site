@@ -1,5 +1,5 @@
 import { isAbsolute, resolve } from 'node:path'
-import { isReleaseRef } from '../cms-release/pin.ts'
+import { FOLLOW_ACTIVE_RELEASE, isReleaseRef } from '../cms-release/pin.ts'
 import { ReleaseConfigError } from '../cms-release/errors.ts'
 import { assertSafeStorageRoot } from '../cms-release/storage.ts'
 
@@ -32,7 +32,7 @@ export function requireCmsPublicConfig(
     return { mode, releaseId: null, storageRoot: null }
   }
 
-  const releaseId = (env.CMS_PUBLIC_RELEASE_ID || '').trim()
+  const releaseId = (env.CMS_PUBLIC_RELEASE_ID || '').trim() || FOLLOW_ACTIVE_RELEASE
   if (!isReleaseRef(releaseId, RELEASE_ID_RE)) {
     throw new ReleaseConfigError('release_unavailable')
   }

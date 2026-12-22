@@ -120,17 +120,16 @@ Vendored schema: `contracts/cms-release/page_home_v1.json`.
 Server-only public source selection for the homepage hero and `/api/promotions`:
 
 - `CMS_PUBLIC_RENDER_MODE=legacy|shadow|cms` (default `legacy`)
-- `CMS_PUBLIC_RELEASE_ID=<uuid>` required for `shadow` and `cms`
+- `CMS_PUBLIC_RELEASE_ID` optional in `shadow` and `cms`; empty follows the active release
 - `CMS_RELEASE_STORAGE_ROOT` — same absolute path used by the receiver
 
-The public reader does **not** follow `active.json` automatically. It reads the
-pinned `releases/<release_id>.json`, verifies the active pointer matches that
-release and checksum, re-validates the envelope with the receiver rules, then
-maps a typed renderer model. Any failure selects the complete legacy source
-(hero constants + `data/promotions.json`) for that request.
+The public reader follows `active.json`: after CMS delivers a homepage/promotions
+release, the site reads that snapshot. It re-validates the envelope with the
+receiver rules, then maps a typed renderer model. Any failure selects the
+complete legacy source (hero constants + `data/promotions.json`) for that request.
 
-`shadow` validates and resolves the pin but still renders legacy output.
-`cms` renders the pin. When mode is `cms`, legacy promotion admin mutations
+`shadow` validates and resolves the active snapshot but still renders legacy output.
+`cms` renders the active snapshot. When mode is `cms`, legacy promotion admin mutations
 return HTTP 409 `legacy_promotions_read_only`.
 
 `GET /api/health` exposes only `renderer: legacy | cms | legacy_fallback`.

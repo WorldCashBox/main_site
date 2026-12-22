@@ -86,7 +86,16 @@ for attempt in {1..30}; do
   sleep 2
 done
 curl -fsS http://127.0.0.1:3000/api/health > "$backup/health-after.json"
-python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert b.get("status")=="ok" and all(a.get(k)==b.get(k) for k in ("renderer","catalog_renderer","blog_renderer"))' "$backup/health-before.json" "$backup/health-after.json"
+python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert b.get("status")=="ok";
+keys=("renderer","catalog_renderer","blog_renderer")
+for k in keys:
+    before, after = a.get(k), b.get(k)
+    if before == "cms":
+        assert after == "cms", k
+    elif before == "legacy_fallback" and k == "renderer":
+        assert after in ("cms", "legacy_fallback"), k
+    else:
+        assert after == before, k' "$backup/health-before.json" "$backup/health-after.json"
 printf '%s\n' "$sha" > "$app/RELEASE_SHA"
 chown wcb-sites:wcb-sites "$app/RELEASE_SHA"
 trap - ERR

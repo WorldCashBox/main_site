@@ -53,7 +53,7 @@ function finalizeEnvelope(envelope) {
   return { ...unsigned, manifest_checksum: checksum(unsigned) }
 }
 
-function sampleBundle({ placeholder = false } = {}) {
+function sampleBundle({ placeholder = false, releaseNumber = 2, title = 'Первая' } = {}) {
   const real = {
     asset_id: randomUUID(),
     version_id: randomUUID(),
@@ -96,7 +96,7 @@ function sampleBundle({ placeholder = false } = {}) {
     },
     {
       id: 1,
-      title: 'Первая',
+      title,
       description: 'Описание 1',
       date: '2026-09-01T00:00:00Z',
       validUntil: '2026-10-01T00:00:00Z',
@@ -113,7 +113,7 @@ function sampleBundle({ placeholder = false } = {}) {
     org_id: 'wcb',
     site_key: 'worldcashbox',
     environment: 'production',
-    release_number: 2,
+    release_number: releaseNumber,
     renderer_contract: 'worldcashbox@2',
     entries: [
       {
@@ -201,7 +201,7 @@ test('requireCmsPublicConfig defaults to legacy and rejects bad pin', () => {
   assert.equal(isCmsPublicWriteRetired({ CMS_PUBLIC_RENDER_MODE: 'legacy' }), false)
 })
 
-test('pinned reader rejects pointer mismatch and accepts matching active release', async () => {
+test('public reader follows the active delivered release', async () => {
   await withStore(async (storage, checkout) => {
     const envelope = sampleBundle()
     const body = Buffer.from(JSON.stringify(envelope))
@@ -221,15 +221,12 @@ test('pinned reader rejects pointer mismatch and accepts matching active release
     assert.equal(model.release_id, envelope.release_id)
     assert.equal(model.promotions.length, 2)
 
-    await assert.rejects(
-      () =>
-        readPinnedPublicSnapshot({
-          storageRoot: storage,
-          releaseId: randomUUID(),
-          checkoutRoot: checkout,
-        }),
-      (error) => error.code === 'deployment_corrupt',
-    )
+    const followed = await readPinnedPublicSnapshot({
+      storageRoot: storage,
+      releaseId: randomUUID(),
+      checkoutRoot: checkout,
+    })
+    assert.equal(followed.release_id, envelope.release_id)
   })
 })
 
@@ -276,7 +273,18 @@ test('resolvePublicRenderSource is atomic across modes and falls back safely', a
     assert.equal(cms.kind, 'cms')
     assert.equal(cms.model.promotions.length, 2)
 
-    const fallback = await resolvePublicRenderSource({
+    const followWithoutPin = await resolvePublicRenderSource({
+      env: {
+        CMS_PUBLIC_RENDER_MODE: 'cms',
+        CMS_RELEASE_STORAGE_ROOT: storage,
+      },
+      checkoutRoot: checkout,
+      logFallback: (e) => events.push(e),
+    })
+    assert.equal(followWithoutPin.status, 'cms')
+    assert.equal(followWithoutPin.model.release_id, envelope.release_id)
+
+    const stalePin = await resolvePublicRenderSource({
       env: {
         CMS_PUBLIC_RENDER_MODE: 'cms',
         CMS_PUBLIC_RELEASE_ID: randomUUID(),
@@ -285,9 +293,44 @@ test('resolvePublicRenderSource is atomic across modes and falls back safely', a
       checkoutRoot: checkout,
       logFallback: (e) => events.push(e),
     })
-    assert.equal(fallback.status, 'legacy_fallback')
-    assert.equal(fallback.kind, 'legacy')
-    assert.equal(events.at(-1)?.reason, 'deployment_corrupt')
+    assert.equal(stalePin.status, 'cms')
+    assert.equal(stalePin.kind, 'cms')
+    assert.equal(stalePin.model.release_id, envelope.release_id)
+    assert.equal(events.length, 0)
+  })
+})
+
+test('cms mode shows a newly delivered promotion without changing the pin', async () => {
+  await withStore(async (storage, checkout) => {
+    const first = sampleBundle({ title: 'Эвотор 6 за 100 ₽' })
+    const second = sampleBundle({
+      releaseNumber: 3,
+      title: 'Эвотор 6 за 3500 ₽',
+    })
+    for (const envelope of [first, second]) {
+      const body = Buffer.from(JSON.stringify(envelope))
+      await receiveRelease({
+        body,
+        signature: signBody(body),
+        secret,
+        storageRoot: storage,
+        checkoutRoot: checkout,
+      })
+    }
+
+    const source = await resolvePublicRenderSource({
+      env: {
+        CMS_PUBLIC_RENDER_MODE: 'cms',
+        CMS_PUBLIC_RELEASE_ID: first.release_id,
+        CMS_RELEASE_STORAGE_ROOT: storage,
+      },
+      checkoutRoot: checkout,
+      logFallback: () => undefined,
+    })
+    assert.equal(source.status, 'cms')
+    assert.equal(source.kind, 'cms')
+    assert.equal(source.model.release_id, second.release_id)
+    assert.equal(source.model.promotions[0].title, 'Эвотор 6 за 3500 ₽')
   })
 })
 
