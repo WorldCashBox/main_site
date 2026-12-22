@@ -61,3 +61,33 @@ export async function chatbotProfile(): Promise<{ name: string; welcome: string;
   } catch { /* Keep the bundled FAQ available during Sites outages. */ }
   return null;
 }
+
+
+type BotPlan = {
+  kind: "answer" | "model";
+  reply: { id: string; answer: string; category: string };
+  system?: string;
+  user?: string;
+};
+
+export async function officeBotRequest(path: "resolve" | "suggestions" | "recommend", body?: object) {
+  if (!configured()) return null;
+  try {
+    const url = new URL("/api/v1/internal/worldcashbox/" + path, process.env.SITES_API_ORIGIN);
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "127.0.0.1")) return null;
+    const response = await fetch(url, {
+      method: body ? "POST" : "GET", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(1800),
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.WORLDCASHBOX_LEADS_TOKEN },
+      body: body && JSON.stringify(body),
+    });
+    if (response.ok) return await response.json();
+  } catch { /* Use the bundled fallback when the service is unreachable. */ }
+  return null;
+}
+
+export async function officeDecision(body: object): Promise<BotPlan | null> {
+  const plan = await officeBotRequest("resolve", body);
+  if (!plan?.reply?.answer) return null;
+  if (plan.kind === "answer" || (plan.kind === "model" && plan.system && plan.user)) return plan;
+  return null;
+}

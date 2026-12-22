@@ -150,20 +150,31 @@ export default function BusinessAssistant() {
     setCurrentStep('budget')
   }
 
-  const handleBudgetSelect = (budgetId: string) => {
+  const [selecting, setSelecting] = useState(false)
+  const handleBudgetSelect = async (budgetId: string) => {
+    const {businessType,needs,size} = selectedOptions
     setSelectedOptions({ ...selectedOptions, budget: budgetId })
-    generateRecommendations()
+    setSelecting(true)
+    try {
+      const response = await fetch('/api/assistant/resolve', {
+        method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(2500),
+        body:JSON.stringify({selection:{businessType,needs,size,budget:budgetId}}),
+      })
+      const plan = response.ok ? await response.json() : null
+      generateRecommendations(budgetId,plan)
+    } catch { generateRecommendations(budgetId,null) }
+    finally { setSelecting(false) }
     setCurrentStep('result')
   }
 
-  const generateRecommendations = () => {
+  const generateRecommendations = (budget:string,plan:{ids:string[];ceiling:number|null}|null) => {
     const recommendations: any[] = []
     const businessType = selectedOptions.businessType as keyof typeof businessSolutions
     const size = selectedOptions.size
-    const budget = selectedOptions.budget
+
     
     // Умный подбор на основе всех параметров клиента
-    if (selectedOptions.needs.includes('pos')) {
+    if (!plan && selectedOptions.needs.includes('pos')) {
       if (businessType === 'restaurant') {
         // Для ресторанов - учитываем масштаб
         if (size === 'small') {
@@ -210,7 +221,7 @@ export default function BusinessAssistant() {
     }
 
     // Товароучет - адаптация под бизнес
-    if (selectedOptions.needs.includes('accounting')) {
+    if (!plan && selectedOptions.needs.includes('accounting')) {
       if (businessType === 'restaurant') {
         const iikoProduct = products.find(p => p.id === 'iiko')
         if (iikoProduct) recommendations.push(iikoProduct)
@@ -242,23 +253,30 @@ export default function BusinessAssistant() {
       })
     }
 
+    if (plan) {
+      const available = [...products,...recommendations]
+      setRecommendedProducts(plan.ids.map(id=>available.find(p=>p.id===id))
+        .filter(p=>p && (!p.price || plan.ceiling===null || p.price<=plan.ceiling)))
+      return
+    }
     // Умная фильтрация по бюджету с учетом масштаба
-    let filteredRecommendations = recommendations
+    const available = recommendations.filter(Boolean)
+    let filteredRecommendations = available
     
     if (budget === 'low') {
       // Бюджет до 50к - только базовые решения
-      filteredRecommendations = recommendations.filter(p => !p.price || p.price <= 50000)
+      filteredRecommendations = available.filter(p => !p.price || p.price <= 50000)
     } else if (budget === 'medium') {
       // Бюджет 50-200к - стандартные решения
-      filteredRecommendations = recommendations.filter(p => !p.price || p.price <= 200000)
+      filteredRecommendations = available.filter(p => !p.price || p.price <= 200000)
       // Для среднего бюджета и крупного бизнеса - можем предложить рассрочку
       if (size === 'large') {
         // Добавляем пометку о возможности рассрочки
-        filteredRecommendations = recommendations.filter(p => !p.price || p.price <= 300000)
+        filteredRecommendations = available.filter(p => !p.price || p.price <= 300000)
       }
     } else {
       // Бюджет от 200к - все решения + премиум опции
-      filteredRecommendations = recommendations
+      filteredRecommendations = available
     }
 
     // Убираем дубликаты
@@ -277,6 +295,23 @@ export default function BusinessAssistant() {
     setQaInput('')
   }
 
+  async function fromOffice(message: string) {
+    try {
+      const history = qaMessages.slice(-6).map(({role,content}) => ({role,content:content.slice(0,500)}))
+      const response = await fetch('/api/assistant/resolve', {
+        method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(2500),
+        body:JSON.stringify({message:message.slice(0,500),history}),
+      })
+      if (!response.ok) return false
+      const {answer,category} = await response.json()
+      if (typeof answer !== 'string' || !answer) return false
+      recordAnswer(message,answer)
+      setQaMessages(prev => [...prev, {role:'assistant',content:answer,
+        faq:{question:message,answer,category,keywords:[]}}])
+      return true
+    } catch { return false }
+  }
+
   const handleQASubmit = () => {
     if (!qaInput.trim()) return
 
@@ -286,8 +321,9 @@ export default function BusinessAssistant() {
     // Добавляем вопрос пользователя
     setQaMessages(prev => [...prev, { role: 'user', content: userMessage }])
 
-    // Ищем ответ в FAQ
-    setTimeout(() => {
+    // При недоступности Office используем встроенные ответы.
+    setTimeout(async () => {
+      if (await fromOffice(userMessage)) return
       // Получаем последний вопрос ассистента для понимания контекста
       const lastAssistantMessage = getLastAssistantMessage()
       const lastAssistantText = lastAssistantMessage?.content.toLowerCase() || ''
@@ -461,8 +497,9 @@ export default function BusinessAssistant() {
     // Добавляем вопрос пользователя
     setQaMessages(prev => [...prev, { role: 'user', content: userMessage }])
 
-    // Ищем ответ в FAQ
-    setTimeout(() => {
+    // При недоступности Office используем встроенные ответы.
+    setTimeout(async () => {
+      if (await fromOffice(userMessage)) return
       const faq = findAnswer(userMessage)
       
       if (faq) {
@@ -915,6 +952,7 @@ export default function BusinessAssistant() {
                           key={budget.id}
                           whileHover={{ opacity: 0.9 }}
                           whileTap={{ scale: 0.98 }}
+                          disabled={selecting}
                           onClick={() => handleBudgetSelect(budget.id)}
                           className={`w-full text-left border-2 rounded-xl p-4 transition-all ${
                             selectedOptions.budget === budget.id
